@@ -1,0 +1,1373 @@
+{
+  "eda": {
+    "total_clean_with_unknown": 22863,
+    "unknown_dropped": 1212,
+    "canonical_total": 21651,
+    "n_classes": 25,
+    "train_n": 17320,
+    "test_n": 4331,
+    "max_class": "Loss Of Control (Inflight)",
+    "max_count": 3972,
+    "min_class": "Medical Event",
+    "min_count": 33,
+    "imbalance_ratio": 120.36,
+    "raw_wc": {
+      "min": 1,
+      "p25": 107,
+      "median": 154,
+      "mean": 197.03,
+      "p75": 236,
+      "p90": 354,
+      "p95": 456,
+      "p99": 755,
+      "max": 5818,
+      "pct_gt_380w": 8.4,
+      "pct_gt_400w": 7.37
+    },
+    "lem_wc": {
+      "median": 85,
+      "mean": 109.61,
+      "p95": 257
+    },
+    "event_types": {
+      "Accident": 21269,
+      "Incident": 379,
+      "Occurrence": 3
+    },
+    "aircraft_categories": {
+      "Airplane": 18713,
+      "Helicopter": 2000,
+      "Glider": 349,
+      "Weight-shift": 173,
+      "Balloon": 157,
+      "Gyroplane": 146,
+      "Powered parachute": 78,
+      "Ultralight": 20,
+      "Powered-lift": 6,
+      "Unknown": 2,
+      "Rocket": 1,
+      "Blimp": 1
+    },
+    "yearly_counts": {
+      "2008": 609,
+      "2009": 1540,
+      "2010": 1428,
+      "2011": 1517,
+      "2012": 1474,
+      "2013": 1259,
+      "2014": 1248,
+      "2015": 1243,
+      "2016": 1245,
+      "2017": 1262,
+      "2018": 1261,
+      "2019": 1222,
+      "2020": 1058,
+      "2021": 1101,
+      "2022": 1142,
+      "2023": 1074,
+      "2024": 1034,
+      "2025": 708,
+      "2026": 226
+    },
+    "class_counts": {
+      "Loss Of Control (Inflight)": 3972,
+      "Loss Of Control (Ground)": 3626,
+      "System/Component Failure (Powerplant)": 3429,
+      "Abnormal Runway Contact": 3090,
+      "Fuel": 1608,
+      "System/Component Failure (Non-Powerplant)": 1230,
+      "Collision During Takeoff/Land": 657,
+      "CFIT": 577,
+      "Low Altitude Operation/Event": 575,
+      "Runway Excursion": 539,
+      "Unintended Flight Into IMC": 305,
+      "Undershoot/Overshoot": 290,
+      "Turbulence": 276,
+      "Ground Collision": 242,
+      "Fire": 200,
+      "Birdstrike": 200,
+      "Loss of Lift": 165,
+      "Abrupt Maneuver": 160,
+      "Ground Handling": 150,
+      "Windshear/Thunderstorm": 98,
+      "Wildlife Encounter (non-bird)": 88,
+      "Cabin Safety": 59,
+      "Navigation Error": 43,
+      "Icing": 39,
+      "Medical Event": 33
+    }
+  },
+  "phase1_validation": {
+    "stratified_test_accuracy": 0.6762872315862387,
+    "stratified_test_macro_f1": 0.5885405695661866,
+    "temporal_test_macro_f1": 0.5727749216681125,
+    "temporal_train_rows": 17320.0,
+    "temporal_test_rows": 4331.0,
+    "cv_macro_f1_mean": 0.5841486734037569,
+    "cv_macro_f1_std": 0.01071944267088863
+  },
+  "lsa_curve": [
+    {
+      "dim": 10,
+      "cum_var_pct": 6.3
+    },
+    {
+      "dim": 25,
+      "cum_var_pct": 10.27
+    },
+    {
+      "dim": 50,
+      "cum_var_pct": 14.39
+    },
+    {
+      "dim": 100,
+      "cum_var_pct": 20.05
+    },
+    {
+      "dim": 150,
+      "cum_var_pct": 24.24
+    },
+    {
+      "dim": 200,
+      "cum_var_pct": 27.68
+    },
+    {
+      "dim": 250,
+      "cum_var_pct": 30.6
+    },
+    {
+      "dim": 300,
+      "cum_var_pct": 33.09
+    }
+  ],
+  "chi2_top15": [
+    {
+      "term": "deer",
+      "chi2": 3362.9,
+      "dominant_class": "Wildlife (Non-Bird)"
+    },
+    {
+      "term": "bird",
+      "chi2": 2446.1,
+      "dominant_class": "Birdstrike"
+    },
+    {
+      "term": "attendant",
+      "chi2": 1691.7,
+      "dominant_class": "Cabin Safety"
+    },
+    {
+      "term": "flight attendant",
+      "chi2": 1686.0,
+      "dominant_class": "Cabin Safety"
+    },
+    {
+      "term": "turbulence",
+      "chi2": 1270.3,
+      "dominant_class": "Turbulence"
+    },
+    {
+      "term": "fa",
+      "chi2": 1153.7,
+      "dominant_class": "Cabin Safety"
+    },
+    {
+      "term": "fuel",
+      "chi2": 932.3,
+      "dominant_class": "Fuel"
+    },
+    {
+      "term": "tank",
+      "chi2": 749.4,
+      "dominant_class": "Fuel"
+    },
+    {
+      "term": "fuel tank",
+      "chi2": 621.9,
+      "dominant_class": "Fuel"
+    },
+    {
+      "term": "turbulence encounter",
+      "chi2": 620.4,
+      "dominant_class": "Turbulence"
+    },
+    {
+      "term": "galley",
+      "chi2": 617.1,
+      "dominant_class": "Cabin Safety"
+    },
+    {
+      "term": "glider",
+      "chi2": 576.5,
+      "dominant_class": "Loss of Lift"
+    },
+    {
+      "term": "large bird",
+      "chi2": 559.2,
+      "dominant_class": "Birdstrike"
+    },
+    {
+      "term": "bird impacted",
+      "chi2": 539.8,
+      "dominant_class": "Birdstrike"
+    },
+    {
+      "term": "bird struck",
+      "chi2": 529.0,
+      "dominant_class": "Birdstrike"
+    }
+  ],
+  "distilbert_base": {
+    "acc": 68.28,
+    "macro_f1": 57.39,
+    "weighted_f1": 68.16
+  },
+  "distilbert_crossfit": {
+    "oof_acc": 68.61,
+    "oof_macro_f1": 56.53,
+    "test_acc": 70.61,
+    "test_macro_f1": 58.94,
+    "test_weighted_f1": 70.44
+  },
+  "e6_hybrid": {
+    "acc": 70.93,
+    "macro_f1": 61.44,
+    "weighted_f1": 70.45
+  },
+  "e7_hybrid_crossfit": {
+    "acc_a17": 70.86,
+    "mf1_a17": 61.35,
+    "wf1_a17": 70.28,
+    "acc_a030": 71.78,
+    "mf1_a030": 62.31,
+    "wf1_a030": 71.3
+  },
+  "significance_tests": {
+    "E3_vs_SingleSVC": {
+      "n11": 2779,
+      "n10_regressions": 149,
+      "n01_rescued": 257,
+      "n00": 1146,
+      "net_rescued": 108,
+      "discordant": 406,
+      "mcnemar_p": 9.25686694241827e-08,
+      "acc_diff_pp": 2.49,
+      "acc_ci95_lo": 1.57,
+      "acc_ci95_hi": 3.37,
+      "mf1_diff_pp": 1.74,
+      "mf1_ci95_lo": -0.81,
+      "mf1_ci95_hi": 3.83
+    },
+    "E6_vs_SingleSVC": {
+      "n11": 2759,
+      "n10_regressions": 169,
+      "n01_rescued": 313,
+      "n00": 1090,
+      "net_rescued": 144,
+      "discordant": 482,
+      "mcnemar_p": 5.320755304269362e-11,
+      "acc_diff_pp": 3.32,
+      "acc_ci95_lo": 2.4,
+      "acc_ci95_hi": 4.34,
+      "mf1_diff_pp": 2.59,
+      "mf1_ci95_lo": 0.01,
+      "mf1_ci95_hi": 5.13
+    },
+    "E6_vs_BaseBERT": {
+      "n11": 2832,
+      "n10_regressions": 125,
+      "n01_rescued": 240,
+      "n00": 1134,
+      "net_rescued": 115,
+      "discordant": 365,
+      "mcnemar_p": 1.7886273216807246e-09,
+      "acc_diff_pp": 2.66,
+      "acc_ci95_lo": 1.8,
+      "acc_ci95_hi": 3.53,
+      "mf1_diff_pp": 4.05,
+      "mf1_ci95_lo": 2.39,
+      "mf1_ci95_hi": 5.71
+    },
+    "E6_vs_E3": {
+      "n11": 2887,
+      "n10_regressions": 149,
+      "n01_rescued": 185,
+      "n00": 1110,
+      "net_rescued": 36,
+      "discordant": 334,
+      "mcnemar_p": 0.05531507741688586,
+      "acc_diff_pp": 0.83,
+      "acc_ci95_lo": -0.05,
+      "acc_ci95_hi": 1.64,
+      "mf1_diff_pp": 0.85,
+      "mf1_ci95_lo": -1.11,
+      "mf1_ci95_hi": 2.94
+    },
+    "E7_a030_vs_E6": {
+      "n11": 2983,
+      "n10_regressions": 89,
+      "n01_rescued": 126,
+      "n00": 1133,
+      "net_rescued": 37,
+      "discordant": 215,
+      "mcnemar_p": 0.013893316457463521,
+      "acc_diff_pp": 0.85,
+      "acc_ci95_lo": 0.23,
+      "acc_ci95_hi": 1.5,
+      "mf1_diff_pp": 0.87,
+      "mf1_ci95_lo": -1.15,
+      "mf1_ci95_hi": 2.8
+    },
+    "E7_a17_vs_CrossFit": {
+      "n11": 2824,
+      "n10_regressions": 234,
+      "n01_rescued": 245,
+      "n00": 1028,
+      "net_rescued": 11,
+      "discordant": 479,
+      "mcnemar_p": 0.6477799246736728,
+      "acc_diff_pp": 0.25,
+      "acc_ci95_lo": -0.69,
+      "acc_ci95_hi": 1.2,
+      "mf1_diff_pp": 2.41,
+      "mf1_ci95_lo": 0.58,
+      "mf1_ci95_hi": 4.45
+    }
+  },
+  "blend_sweep_base": [
+    {
+      "alpha": 0.0,
+      "acc": 70.09928422996998,
+      "mf1": 60.585895008467915
+    },
+    {
+      "alpha": 0.025,
+      "acc": 70.63033941353036,
+      "mf1": 61.143923081781345
+    },
+    {
+      "alpha": 0.05,
+      "acc": 70.90741168321404,
+      "mf1": 60.90019968985344
+    },
+    {
+      "alpha": 0.075,
+      "acc": 71.09212652966981,
+      "mf1": 61.71761676886399
+    },
+    {
+      "alpha": 0.1,
+      "acc": 70.93050103902101,
+      "mf1": 61.58226412118075
+    },
+    {
+      "alpha": 0.125,
+      "acc": 70.76887554837221,
+      "mf1": 61.36950621937278
+    },
+    {
+      "alpha": 0.15,
+      "acc": 70.95359039482798,
+      "mf1": 61.38658336624777
+    },
+    {
+      "alpha": 0.175,
+      "acc": 70.83814361579311,
+      "mf1": 60.91525492836137
+    },
+    {
+      "alpha": 0.2,
+      "acc": 70.69960748095127,
+      "mf1": 60.84469028574739
+    },
+    {
+      "alpha": 0.225,
+      "acc": 70.37635649965365,
+      "mf1": 59.98187289352597
+    },
+    {
+      "alpha": 0.25,
+      "acc": 70.21473100900485,
+      "mf1": 59.79949074163235
+    },
+    {
+      "alpha": 0.275,
+      "acc": 69.5682290464096,
+      "mf1": 59.00380378587195
+    },
+    {
+      "alpha": 0.3,
+      "acc": 69.3142461325329,
+      "mf1": 58.430693308543844
+    },
+    {
+      "alpha": 0.325,
+      "acc": 69.08335257446318,
+      "mf1": 58.22584594443428
+    },
+    {
+      "alpha": 0.35,
+      "acc": 68.76010159316554,
+      "mf1": 57.78504328579388
+    },
+    {
+      "alpha": 0.375,
+      "acc": 68.6215654583237,
+      "mf1": 57.671358202249465
+    },
+    {
+      "alpha": 0.4,
+      "acc": 68.50611867928885,
+      "mf1": 57.475382902909665
+    },
+    {
+      "alpha": 0.425,
+      "acc": 68.36758254444702,
+      "mf1": 57.42362901709139
+    },
+    {
+      "alpha": 0.45,
+      "acc": 68.2983144770261,
+      "mf1": 57.39792255467165
+    },
+    {
+      "alpha": 0.475,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.5,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.525,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.55,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.575,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.6,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.625,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.65,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.675,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.7,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.725,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.75,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.775,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.8,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.825,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.85,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.875,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.9,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.925,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.95,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 0.975,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    },
+    {
+      "alpha": 1.0,
+      "acc": 68.27522512121912,
+      "mf1": 57.39051574741894
+    }
+  ],
+  "blend_sweep_crossfit": [
+    {
+      "alpha": 0.0,
+      "acc": 70.09928422996998,
+      "mf1": 60.585895008467915
+    },
+    {
+      "alpha": 0.025,
+      "acc": 70.39944585546063,
+      "mf1": 60.876876964447725
+    },
+    {
+      "alpha": 0.05,
+      "acc": 70.46871392288155,
+      "mf1": 60.65716606930458
+    },
+    {
+      "alpha": 0.075,
+      "acc": 70.6765181251443,
+      "mf1": 60.923925219966755
+    },
+    {
+      "alpha": 0.1,
+      "acc": 70.83814361579311,
+      "mf1": 60.70951424589606
+    },
+    {
+      "alpha": 0.125,
+      "acc": 70.97667975063496,
+      "mf1": 61.50921020914577
+    },
+    {
+      "alpha": 0.15,
+      "acc": 71.06903717386285,
+      "mf1": 61.36005885272148
+    },
+    {
+      "alpha": 0.175,
+      "acc": 71.4615562225814,
+      "mf1": 61.863463472772075
+    },
+    {
+      "alpha": 0.2,
+      "acc": 71.69244978065112,
+      "mf1": 61.81467685067239
+    },
+    {
+      "alpha": 0.225,
+      "acc": 71.66936042484414,
+      "mf1": 61.814636680022936
+    },
+    {
+      "alpha": 0.25,
+      "acc": 71.71553913645809,
+      "mf1": 62.15473722591424
+    },
+    {
+      "alpha": 0.275,
+      "acc": 71.71553913645809,
+      "mf1": 62.16149387899736
+    },
+    {
+      "alpha": 0.3,
+      "acc": 71.78480720387901,
+      "mf1": 62.3114598316195
+    },
+    {
+      "alpha": 0.325,
+      "acc": 71.80789655968599,
+      "mf1": 62.17029185919767
+    },
+    {
+      "alpha": 0.35,
+      "acc": 71.94643269452781,
+      "mf1": 62.24414147812367
+    },
+    {
+      "alpha": 0.375,
+      "acc": 72.06187947356268,
+      "mf1": 62.221778731334446
+    },
+    {
+      "alpha": 0.4,
+      "acc": 71.99261140614178,
+      "mf1": 62.18733146217406
+    },
+    {
+      "alpha": 0.425,
+      "acc": 71.78480720387901,
+      "mf1": 61.851774127577194
+    },
+    {
+      "alpha": 0.45,
+      "acc": 71.76171784807204,
+      "mf1": 61.128782386589094
+    },
+    {
+      "alpha": 0.475,
+      "acc": 71.6231817132302,
+      "mf1": 60.918680795053994
+    },
+    {
+      "alpha": 0.5,
+      "acc": 71.41537751096745,
+      "mf1": 60.70989798462285
+    },
+    {
+      "alpha": 0.525,
+      "acc": 71.18448395289772,
+      "mf1": 60.50016000811419
+    },
+    {
+      "alpha": 0.55,
+      "acc": 71.16139459709075,
+      "mf1": 60.31257241693887
+    },
+    {
+      "alpha": 0.575,
+      "acc": 71.29993073193258,
+      "mf1": 60.3714492973707
+    },
+    {
+      "alpha": 0.6,
+      "acc": 71.18448395289772,
+      "mf1": 60.05005714756442
+    },
+    {
+      "alpha": 0.625,
+      "acc": 71.11521588547679,
+      "mf1": 59.917261556205744
+    },
+    {
+      "alpha": 0.65,
+      "acc": 71.09212652966981,
+      "mf1": 59.818747821727335
+    },
+    {
+      "alpha": 0.675,
+      "acc": 71.04594781805588,
+      "mf1": 59.63271728136481
+    },
+    {
+      "alpha": 0.7,
+      "acc": 70.99976910644193,
+      "mf1": 59.36322433045944
+    },
+    {
+      "alpha": 0.725,
+      "acc": 70.90741168321404,
+      "mf1": 59.31821866578504
+    },
+    {
+      "alpha": 0.75,
+      "acc": 70.93050103902101,
+      "mf1": 59.34240913877096
+    },
+    {
+      "alpha": 0.775,
+      "acc": 70.88432232740706,
+      "mf1": 59.18730327192087
+    },
+    {
+      "alpha": 0.8,
+      "acc": 70.88432232740706,
+      "mf1": 59.32780667803998
+    },
+    {
+      "alpha": 0.825,
+      "acc": 70.8612329716001,
+      "mf1": 59.2722244368813
+    },
+    {
+      "alpha": 0.85,
+      "acc": 70.83814361579311,
+      "mf1": 59.18029968388048
+    },
+    {
+      "alpha": 0.875,
+      "acc": 70.88432232740706,
+      "mf1": 59.16039203383872
+    },
+    {
+      "alpha": 0.9,
+      "acc": 70.74578619256523,
+      "mf1": 59.050091237500105
+    },
+    {
+      "alpha": 0.925,
+      "acc": 70.74578619256523,
+      "mf1": 59.074932104512555
+    },
+    {
+      "alpha": 0.95,
+      "acc": 70.65342876933734,
+      "mf1": 58.96724753237259
+    },
+    {
+      "alpha": 0.975,
+      "acc": 70.56107134610944,
+      "mf1": 58.8731640909491
+    },
+    {
+      "alpha": 1.0,
+      "acc": 70.60725005772339,
+      "mf1": 58.936345367067176
+    }
+  ],
+  "topk": {
+    "E6_Hybrid": {
+      "top1": 70.93,
+      "top2": 87.74,
+      "top3": 93.21,
+      "top5": 97.18
+    },
+    "E3_Classical": {
+      "top1": 70.1,
+      "top2": 87.67,
+      "top3": 93.0,
+      "top5": 97.21
+    },
+    "CrossFit_DistilBERT": {
+      "top1": 70.61,
+      "top2": 87.14,
+      "top3": 91.5,
+      "top5": 94.16
+    },
+    "E7_Hybrid_CrossFit": {
+      "top1": 70.86,
+      "top2": 88.48,
+      "top3": 93.58,
+      "top5": 97.34
+    }
+  },
+  "ece": {
+    "E6_Hybrid": {
+      "ece": 15.57,
+      "bins": [
+        {
+          "bin": "0.0-0.1",
+          "center": 0.05,
+          "count": 0,
+          "conf": NaN,
+          "acc": NaN
+        },
+        {
+          "bin": "0.1-0.2",
+          "center": 0.15000000000000002,
+          "count": 33,
+          "conf": 0.17802300010666702,
+          "acc": 0.21212121212121213
+        },
+        {
+          "bin": "0.2-0.3",
+          "center": 0.25,
+          "count": 363,
+          "conf": 0.25880847120087996,
+          "acc": 0.36363636363636365
+        },
+        {
+          "bin": "0.3-0.4",
+          "center": 0.35000000000000003,
+          "count": 611,
+          "conf": 0.3523326388357509,
+          "acc": 0.4828150572831424
+        },
+        {
+          "bin": "0.4-0.5",
+          "center": 0.45,
+          "count": 775,
+          "conf": 0.45106397359601913,
+          "acc": 0.6348387096774194
+        },
+        {
+          "bin": "0.5-0.6",
+          "center": 0.55,
+          "count": 748,
+          "conf": 0.5501959214714122,
+          "acc": 0.7433155080213903
+        },
+        {
+          "bin": "0.6-0.7",
+          "center": 0.6500000000000001,
+          "count": 720,
+          "conf": 0.6495430629286502,
+          "acc": 0.8333333333333334
+        },
+        {
+          "bin": "0.7-0.8",
+          "center": 0.75,
+          "count": 669,
+          "conf": 0.7501430143511705,
+          "acc": 0.890881913303438
+        },
+        {
+          "bin": "0.8-0.9",
+          "center": 0.8500000000000001,
+          "count": 346,
+          "conf": 0.8414796761350135,
+          "acc": 0.9479768786127167
+        },
+        {
+          "bin": "0.9-1.0",
+          "center": 0.95,
+          "count": 66,
+          "conf": 0.9181046910358198,
+          "acc": 1.0
+        }
+      ]
+    },
+    "E3_Classical": {
+      "ece": 18.12,
+      "bins": [
+        {
+          "bin": "0.0-0.1",
+          "center": 0.05,
+          "count": 0,
+          "conf": NaN,
+          "acc": NaN
+        },
+        {
+          "bin": "0.1-0.2",
+          "center": 0.15000000000000002,
+          "count": 128,
+          "conf": 0.1760886965203099,
+          "acc": 0.328125
+        },
+        {
+          "bin": "0.2-0.3",
+          "center": 0.25,
+          "count": 481,
+          "conf": 0.2559721289578198,
+          "acc": 0.37422037422037424
+        },
+        {
+          "bin": "0.3-0.4",
+          "center": 0.35000000000000003,
+          "count": 701,
+          "conf": 0.3511114815587494,
+          "acc": 0.5620542082738944
+        },
+        {
+          "bin": "0.4-0.5",
+          "center": 0.45,
+          "count": 798,
+          "conf": 0.45082707706848185,
+          "acc": 0.6604010025062657
+        },
+        {
+          "bin": "0.5-0.6",
+          "center": 0.55,
+          "count": 704,
+          "conf": 0.5511710864745758,
+          "acc": 0.7585227272727273
+        },
+        {
+          "bin": "0.6-0.7",
+          "center": 0.6500000000000001,
+          "count": 629,
+          "conf": 0.6490032922103409,
+          "acc": 0.8521462639109698
+        },
+        {
+          "bin": "0.7-0.8",
+          "center": 0.75,
+          "count": 546,
+          "conf": 0.7486227657987085,
+          "acc": 0.8937728937728938
+        },
+        {
+          "bin": "0.8-0.9",
+          "center": 0.8500000000000001,
+          "count": 278,
+          "conf": 0.8419067855361554,
+          "acc": 0.9676258992805755
+        },
+        {
+          "bin": "0.9-1.0",
+          "center": 0.95,
+          "count": 66,
+          "conf": 0.9211221039295197,
+          "acc": 1.0
+        }
+      ]
+    },
+    "CrossFit_DistilBERT": {
+      "ece": 12.97,
+      "bins": [
+        {
+          "bin": "0.0-0.1",
+          "center": 0.05,
+          "count": 0,
+          "conf": NaN,
+          "acc": NaN
+        },
+        {
+          "bin": "0.1-0.2",
+          "center": 0.15000000000000002,
+          "count": 35,
+          "conf": 0.17019419031483787,
+          "acc": 0.2571428571428571
+        },
+        {
+          "bin": "0.2-0.3",
+          "center": 0.25,
+          "count": 218,
+          "conf": 0.2590195283703848,
+          "acc": 0.3577981651376147
+        },
+        {
+          "bin": "0.3-0.4",
+          "center": 0.35000000000000003,
+          "count": 493,
+          "conf": 0.35464484122171847,
+          "acc": 0.4827586206896552
+        },
+        {
+          "bin": "0.4-0.5",
+          "center": 0.45,
+          "count": 629,
+          "conf": 0.4489685342023786,
+          "acc": 0.5659777424483307
+        },
+        {
+          "bin": "0.5-0.6",
+          "center": 0.55,
+          "count": 653,
+          "conf": 0.5486747991253734,
+          "acc": 0.6370597243491577
+        },
+        {
+          "bin": "0.6-0.7",
+          "center": 0.6500000000000001,
+          "count": 1364,
+          "conf": 0.6605556108647428,
+          "acc": 0.8357771260997068
+        },
+        {
+          "bin": "0.7-0.8",
+          "center": 0.75,
+          "count": 706,
+          "conf": 0.727690418364306,
+          "acc": 0.8654390934844193
+        },
+        {
+          "bin": "0.8-0.9",
+          "center": 0.8500000000000001,
+          "count": 143,
+          "conf": 0.8467423453197612,
+          "acc": 0.8461538461538461
+        },
+        {
+          "bin": "0.9-1.0",
+          "center": 0.95,
+          "count": 90,
+          "conf": 0.9178401470184326,
+          "acc": 0.9888888888888889
+        }
+      ]
+    },
+    "E7_Hybrid_CrossFit": {
+      "ece": 18.66,
+      "bins": [
+        {
+          "bin": "0.0-0.1",
+          "center": 0.05,
+          "count": 0,
+          "conf": NaN,
+          "acc": NaN
+        },
+        {
+          "bin": "0.1-0.2",
+          "center": 0.15000000000000002,
+          "count": 89,
+          "conf": 0.17162932546205373,
+          "acc": 0.3146067415730337
+        },
+        {
+          "bin": "0.2-0.3",
+          "center": 0.25,
+          "count": 489,
+          "conf": 0.2531372483211901,
+          "acc": 0.3803680981595092
+        },
+        {
+          "bin": "0.3-0.4",
+          "center": 0.35000000000000003,
+          "count": 663,
+          "conf": 0.3509845806639324,
+          "acc": 0.5475113122171946
+        },
+        {
+          "bin": "0.4-0.5",
+          "center": 0.45,
+          "count": 776,
+          "conf": 0.4486557015225385,
+          "acc": 0.6649484536082474
+        },
+        {
+          "bin": "0.5-0.6",
+          "center": 0.55,
+          "count": 742,
+          "conf": 0.5485550471081968,
+          "acc": 0.7587601078167115
+        },
+        {
+          "bin": "0.6-0.7",
+          "center": 0.6500000000000001,
+          "count": 692,
+          "conf": 0.6480650704793945,
+          "acc": 0.8598265895953757
+        },
+        {
+          "bin": "0.7-0.8",
+          "center": 0.75,
+          "count": 585,
+          "conf": 0.7462254620515383,
+          "acc": 0.9042735042735043
+        },
+        {
+          "bin": "0.8-0.9",
+          "center": 0.8500000000000001,
+          "count": 275,
+          "conf": 0.8394937824274037,
+          "acc": 0.9781818181818182
+        },
+        {
+          "bin": "0.9-1.0",
+          "center": 0.95,
+          "count": 20,
+          "conf": 0.9091209722416742,
+          "acc": 1.0
+        }
+      ]
+    }
+  },
+  "length_diagnostics": [
+    {
+      "quintile": "Q1 (1-99w)",
+      "count": 854,
+      "e6_acc": 73.54,
+      "e6_mf1": 57.88,
+      "e3_acc": 74.12,
+      "bert_acc": 70.14,
+      "cf_acc": 73.19
+    },
+    {
+      "quintile": "Q2 (99-134w)",
+      "count": 860,
+      "e6_acc": 70.93,
+      "e6_mf1": 60.24,
+      "e3_acc": 70.12,
+      "bert_acc": 66.4,
+      "cf_acc": 69.88
+    },
+    {
+      "quintile": "Q3 (134-180w)",
+      "count": 884,
+      "e6_acc": 69.46,
+      "e6_mf1": 53.98,
+      "e3_acc": 68.67,
+      "bert_acc": 67.53,
+      "cf_acc": 69.8
+    },
+    {
+      "quintile": "Q4 (180-261w)",
+      "count": 862,
+      "e6_acc": 71.0,
+      "e6_mf1": 59.17,
+      "e3_acc": 69.14,
+      "bert_acc": 69.84,
+      "cf_acc": 71.46
+    },
+    {
+      "quintile": "Q5 (261-3866w)",
+      "count": 871,
+      "e6_acc": 69.8,
+      "e6_mf1": 55.04,
+      "e3_acc": 68.54,
+      "bert_acc": 67.51,
+      "cf_acc": 68.77
+    }
+  ],
+  "soe_audit_e6": {
+    "total_errors": 1259,
+    "multi_event_cases": 3286,
+    "multi_event_pct": 75.87,
+    "multi_event_errors": 990,
+    "pred_in_soe_errors": 413,
+    "pred_in_soe_pct_of_errors": 32.8,
+    "pred_in_soe_pct_of_multi_errors": 41.72,
+    "top_pairs": [
+      {
+        "true": "System/Component Failure (Powerplant)",
+        "pred": "Fuel",
+        "count": 79,
+        "in_soe_count": 27,
+        "in_soe_pct": 34.2
+      },
+      {
+        "true": "Abnormal Runway Contact",
+        "pred": "Loss Of Control (Ground)",
+        "count": 71,
+        "in_soe_count": 26,
+        "in_soe_pct": 36.6
+      },
+      {
+        "true": "Loss Of Control (Inflight)",
+        "pred": "Loss Of Control (Ground)",
+        "count": 56,
+        "in_soe_count": 10,
+        "in_soe_pct": 17.9
+      },
+      {
+        "true": "Loss Of Control (Ground)",
+        "pred": "Abnormal Runway Contact",
+        "count": 55,
+        "in_soe_count": 37,
+        "in_soe_pct": 67.3
+      },
+      {
+        "true": "Fuel",
+        "pred": "System/Component Failure (Powerplant)",
+        "count": 47,
+        "in_soe_count": 14,
+        "in_soe_pct": 29.8
+      },
+      {
+        "true": "Abnormal Runway Contact",
+        "pred": "Loss Of Control (Inflight)",
+        "count": 39,
+        "in_soe_count": 11,
+        "in_soe_pct": 28.2
+      },
+      {
+        "true": "Abnormal Runway Contact",
+        "pred": "System/Component Failure (Non-Powerplant)",
+        "count": 37,
+        "in_soe_count": 11,
+        "in_soe_pct": 29.7
+      },
+      {
+        "true": "Loss Of Control (Inflight)",
+        "pred": "Abnormal Runway Contact",
+        "count": 35,
+        "in_soe_count": 21,
+        "in_soe_pct": 60.0
+      },
+      {
+        "true": "Runway Excursion",
+        "pred": "Loss Of Control (Ground)",
+        "count": 34,
+        "in_soe_count": 8,
+        "in_soe_pct": 23.5
+      },
+      {
+        "true": "Collision During Takeoff/Land",
+        "pred": "Loss Of Control (Inflight)",
+        "count": 28,
+        "in_soe_count": 2,
+        "in_soe_pct": 7.1
+      },
+      {
+        "true": "Loss Of Control (Ground)",
+        "pred": "Loss Of Control (Inflight)",
+        "count": 28,
+        "in_soe_count": 4,
+        "in_soe_pct": 14.3
+      },
+      {
+        "true": "Loss Of Control (Inflight)",
+        "pred": "System/Component Failure (Powerplant)",
+        "count": 25,
+        "in_soe_count": 19,
+        "in_soe_pct": 76.0
+      }
+    ]
+  },
+  "soe_audit_e3": {
+    "total_errors": 1295,
+    "multi_event_cases": 3286,
+    "multi_event_pct": 75.87,
+    "multi_event_errors": 1011,
+    "pred_in_soe_errors": 411,
+    "pred_in_soe_pct_of_errors": 31.74,
+    "pred_in_soe_pct_of_multi_errors": 40.65,
+    "top_pairs": [
+      {
+        "true": "System/Component Failure (Powerplant)",
+        "pred": "Fuel",
+        "count": 72,
+        "in_soe_count": 24,
+        "in_soe_pct": 33.3
+      },
+      {
+        "true": "Abnormal Runway Contact",
+        "pred": "Loss Of Control (Ground)",
+        "count": 72,
+        "in_soe_count": 27,
+        "in_soe_pct": 37.5
+      },
+      {
+        "true": "Loss Of Control (Inflight)",
+        "pred": "Loss Of Control (Ground)",
+        "count": 61,
+        "in_soe_count": 10,
+        "in_soe_pct": 16.4
+      },
+      {
+        "true": "Loss Of Control (Ground)",
+        "pred": "Abnormal Runway Contact",
+        "count": 55,
+        "in_soe_count": 35,
+        "in_soe_pct": 63.6
+      },
+      {
+        "true": "Fuel",
+        "pred": "System/Component Failure (Powerplant)",
+        "count": 53,
+        "in_soe_count": 15,
+        "in_soe_pct": 28.3
+      },
+      {
+        "true": "Abnormal Runway Contact",
+        "pred": "System/Component Failure (Non-Powerplant)",
+        "count": 47,
+        "in_soe_count": 15,
+        "in_soe_pct": 31.9
+      },
+      {
+        "true": "Abnormal Runway Contact",
+        "pred": "Loss Of Control (Inflight)",
+        "count": 43,
+        "in_soe_count": 11,
+        "in_soe_pct": 25.6
+      },
+      {
+        "true": "Loss Of Control (Ground)",
+        "pred": "Loss Of Control (Inflight)",
+        "count": 37,
+        "in_soe_count": 4,
+        "in_soe_pct": 10.8
+      },
+      {
+        "true": "Collision During Takeoff/Land",
+        "pred": "Loss Of Control (Inflight)",
+        "count": 36,
+        "in_soe_count": 2,
+        "in_soe_pct": 5.6
+      },
+      {
+        "true": "Loss Of Control (Inflight)",
+        "pred": "Abnormal Runway Contact",
+        "count": 34,
+        "in_soe_count": 21,
+        "in_soe_pct": 61.8
+      },
+      {
+        "true": "Runway Excursion",
+        "pred": "Loss Of Control (Ground)",
+        "count": 32,
+        "in_soe_count": 8,
+        "in_soe_pct": 25.0
+      },
+      {
+        "true": "System/Component Failure (Powerplant)",
+        "pred": "Loss Of Control (Inflight)",
+        "count": 29,
+        "in_soe_count": 18,
+        "in_soe_pct": 62.1
+      }
+    ]
+  },
+  "case_studies": [
+    {
+      "error_type": "SOE Chain Attribution",
+      "mKey": 81231,
+      "ntsbNumber": "ERA11LA424",
+      "true_label": "CFIT",
+      "e6_predicted": "Unintended Flight Into IMC",
+      "e6_confidence": 69.7,
+      "soe_chain": "Other -> Unintended Flight Into IMC -> CFIT [DEF]",
+      "excerpt": "The non-instrument rated pilot departed on an agricultural aerial application flight in instrument meteorological conditions. There was no record of the pilot obtaining a weather briefing or filing a flight plan; however, company personnel stated that he obtained a computer weather briefing before departing. About 55 minutes after..."
+    },
+    {
+      "error_type": "SOE Chain Attribution",
+      "mKey": 81218,
+      "ntsbNumber": "ERA11LA421",
+      "true_label": "Undershoot/Overshoot",
+      "e6_predicted": "Runway Excursion",
+      "e6_confidence": 54.6,
+      "soe_chain": "System/Component Failure (Non-Powerplant) -> Undershoot/Overshoot [DEF] -> Runway Excursion -> Other",
+      "excerpt": "According to the pilot, the airplane experienced a total electrical failure shortly after takeoff, rendering the flaps inoperable. Witnesses observed the airplane land at a high rate of speed, two-thirds down the 2,942-foot runway. The airplane subsequently overran the runway and collided with a guardrail. The pilot reported..."
+    },
+    {
+      "error_type": "Phase Boundary Overlap",
+      "mKey": 95516,
+      "ntsbNumber": "GAA17CA390",
+      "true_label": "Collision During Takeoff/Land",
+      "e6_predicted": "Loss Of Control (Inflight)",
+      "e6_confidence": 34.6,
+      "soe_chain": "Other -> Collision During Takeoff/Land [DEF]",
+      "excerpt": "The pilot of the helicopter reported that, during a hover taxi while using night vision goggles, he \"pedal turned facing the west to line up with [the] landing lines painted on the ramp.\" He added that he looked under his goggles and observed the right painted mark under..."
+    },
+    {
+      "error_type": "Severe Minority Collapse",
+      "mKey": 89606,
+      "ntsbNumber": "CEN14FA339",
+      "true_label": "Abrupt Maneuver",
+      "e6_predicted": "Loss Of Control (Inflight)",
+      "e6_confidence": 70.9,
+      "soe_chain": "Loss Of Control (Inflight) -> Abrupt Maneuver [DEF]",
+      "excerpt": "The pilot was seated in the front seat and the flight instructor in the rear seat during an instructional flight. The pilot had not received an endorsement to fly solo in the airplane. Witnesses reported that, shortly after departure, the airplane entered a hard left bank to about..."
+    },
+    {
+      "error_type": "Lexical Keyword Trap",
+      "mKey": 195129,
+      "ntsbNumber": "WPR24LA305",
+      "true_label": "Abrupt Maneuver",
+      "e6_predicted": "Birdstrike",
+      "e6_confidence": 47.5,
+      "soe_chain": "Birdstrike -> Abrupt Maneuver [DEF]",
+      "excerpt": "The pilot was on final approach to the destination airport. Witnesses observed the airplane flying at a low altitude and heard the engine operating as it maneuvered toward the airport. The airplane appeared to encounter a flock of about 20 birds that rose from a dead tree about..."
+    }
+  ],
+  "phase1_90case_audit": {
+    "total": 90,
+    "in_soe_count": 27,
+    "in_soe_pct": 30.0
+  }
+}
