@@ -172,12 +172,18 @@ All stages share the same evaluation protocol:
 % =========================================================================
 \section{Data Acquisition, Curation and Exploratory Analysis}
 
-\subsection{NTSB Archive Streaming and Leakage-Free Curation}
-Raw case records were harvested from the NTSB Aviation Accident API (\texttt{data/ntsb\_cases.json}, 1.4 GB JSON array spanning 2008-2026). Filtering required five deterministic stages shown quantitatively in Figure~\ref{fig:funnel-timeline}(a) and summarized in Table~\ref{tab:funnel}: dropping 16,475 records lacking any narrative field, removing 60,180 records without an assigned CICTT defining event label, excluding 1,212 \texttt{Unknown/Other} rows and pruning 152 instances spread across 9 ultra-rare classes with $n < 30$ samples to prevent unstable test folds.
+\subsection{NTSB Archive and Leakage-Free Curation}
+Raw case records come from the NTSB Aviation Accident API (\texttt{data/ntsb\_cases.json}, a 1.4 GB JSON array covering 2008--2026). Four filtering steps reduce the archive to the final benchmark (Table~\ref{tab:funnel} and Figure~\ref{fig:funnel-timeline}(a)):
+\begin{enumerate}
+    \item Drop 16,475 records with no narrative.
+    \item Drop 60,180 records with no CICTT defining event.
+    \item Drop 1,212 records labeled \texttt{Unknown/Other}.
+    \item Drop 152 records from nine classes with fewer than 30 reports each, so that every remaining class has enough examples in the test set.
+\end{enumerate}
 
 \begin{table}[htbp]
 \centering
-\caption{Corpus filtering funnel from raw NTSB JSON archive to the canonical supervised split.}
+\caption{Corpus filtering from the raw NTSB archive to the final benchmark.}
 \label{tab:funnel}
 \small
 \begin{tabularx}{\textwidth}{@{}lrrrX@{}}
@@ -196,64 +202,65 @@ Raw case records were harvested from the NTSB Aviation Accident API (\texttt{dat
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig01_pipeline_and_timeline.pdf}
-\caption{Corpus construction: (a) progressive filtering funnel yielding 21,651 supervised reports across 25 CICTT classes and (b) yearly volume distribution highlighting the 2020 dip (teal) and in-progress 2025-2026 investigations (orange).}
+\caption{Corpus construction. (a) Filtering funnel ending at 21,651 reports in 25 CICTT classes. (b) Reports per year, with the 2020 dip (teal) and the incomplete 2025--2026 investigations (orange).}
 \label{fig:funnel-timeline}
 \end{figure}
 
-As Figure~\ref{fig:funnel-timeline}(b) illustrates, annual volumes stabilize around 1,200-1,540 annotated cases from 2009 to 2019 (mean 1,140 cases/yr across the full window), dip mildly during 2020 reduced flight operations (1,058 cases) and taper in 2025-2026 (708 and 226 cases) as recent investigations await final probable-cause signoff. Filtering out the hold-out test \texttt{mKey} identifiers leaves a leak-free pool of 78,843 unlabeled and historical narratives (\texttt{non-test pool}), which we later exploit for Domain-Adaptive Pretraining.
+Between 2009 and 2019, the corpus has 1,200--1,540 reports per year (Figure~\ref{fig:funnel-timeline}(b)). The mean over the full period is 1,140 per year. The count drops to 1,058 in 2020, when flight operations were reduced, and to 708 and 226 in 2025 and 2026, because many recent investigations do not yet have a final probable cause. Removing the test reports (by \texttt{mKey}) from the archive leaves 78,843 unlabeled and historical narratives (the \texttt{non-test pool}). Domain-adaptive pretraining in Section~\ref{sec:dapt} uses this pool.
 
-\subsection{Text Field Selection, Fleet Mix and Text Normalization}
-NTSB records contain three narrative columns: \texttt{analysis\allowbreak Narrative}, \texttt{factual\allowbreak Narrative} and \texttt{probable\allowbreak Cause}. Sparsity comparison in Figure~\ref{fig:eda-fields}(a) motivates selecting \texttt{analysis\allowbreak Narrative} as our primary input:
+\subsection{Text Field, Fleet Mix and Text Normalization}
+NTSB records have three narrative fields: \texttt{analysis\allowbreak Narrative}, \texttt{factual\allowbreak Narrative} and \texttt{probable\allowbreak Cause}. The models use \texttt{analysisNarrative} for two reasons (Figure~\ref{fig:eda-fields}(a)):
 \begin{itemize}
-    \item \texttt{analysisNarrative} achieves the highest availability across completed reports (90.9\%) and accidents (85.1\%), compared against 60.6\% / 58.7\% for \texttt{factualNarrative} and 68.0\% / 63.8\% for \texttt{probableCause}.
-    \item \texttt{factualNarrative} exhibits extreme lexical bloat (173,737 unique tokens, 57.6\% appearing only once) due to boilerplate witness logs and raw weather METAR strings, whereas \texttt{analysisNarrative} balances investigator synthesis with tighter vocabulary (46,730 unique tokens, 41.0\% hapax legomena).
-    \item By aircraft fleet (Figure~\ref{fig:eda-fields}(b)), fixed-wing airplanes dominate at 86.4\% (18,713), followed by helicopters at 9.2\% (2,000) and gliders/light sport categories at 4.3\% combined. Of all cases, 98.2\% are severity-level Accidents (21,269 vs 379 Incidents and 3 Occurrences).
+    \item \textbf{Availability:} it is present in 90.9\% of completed reports and 85.1\% of accidents. The figures are 60.6\% and 58.7\% for \texttt{factualNarrative} and 68.0\% and 63.8\% for \texttt{probableCause}.
+    \item \textbf{Vocabulary:} \texttt{factual\allowbreak Narrative} has 173,737 unique tokens, 57.6\% of which appear only once, because it contains witness statements and raw weather reports (METAR strings). \texttt{analysis\allowbreak Narrative} has 46,730 unique tokens, 41.0\% of which appear only once.
 \end{itemize}
 
-For classical sparse models, raw analytical narratives undergo domain-aware cleaning and lemmatization (\texttt{text\_lemmatized}), collapsing median word count from 154 raw words (mean 197.03, p25 107, p75 236, p95 456, p99 755, max 5,818) to 85 lemmatized tokens (mean 109.61). Unlemmatized text (\texttt{analysisNarrative}) is retained for subword character models (\texttt{B3}, \texttt{B5}) and DistilBERT tokenization because case endings, passive verbs and aviation hyphenations (\texttt{gear-up}, \texttt{nose-over}) carry phase-of-flight cues.
+Fixed-wing airplanes make up 86.4\% of the reports (18,713), helicopters 9.2\% (2,000) and gliders and light-sport aircraft 4.3\% (Figure~\ref{fig:eda-fields}(b)). Of all reports, 98.2\% describe accidents (21,269). The rest are 379 incidents and three occurrences.
+
+For the classical sparse models, the narratives are cleaned and lemmatized (\texttt{text\_lemmatized}). This reduces the median length from 154 words to 85 tokens and the mean from 197.03 words to 109.61 tokens. Raw lengths have a 25th percentile of 107 words, a 75th percentile of 236, a 95th percentile of 456, a 99th percentile of 755 and a maximum of 5,818. The character models (\texttt{B3}, \texttt{B5}) and DistilBERT use the unlemmatized text, because word endings, passive verbs and aviation compounds such as \texttt{gear-up} and \texttt{nose-over} carry information about the phase of flight.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig02_eda_fields_and_aircraft.pdf}
-\caption{Metadata and text-field selection evidence: (a) population rates and vocabulary sparsity across NTSB narrative columns motivating \texttt{analysisNarrative} and (b) aircraft category and event-severity composition across all 21,651 canonical cases.}
+\caption{Text-field selection and corpus composition. (a) Availability and vocabulary sparsity of the three NTSB narrative fields. (b) Aircraft category and event severity across the 21,651 reports.}
 \label{fig:eda-fields}
 \end{figure}
 
-\subsection{Imbalance Hazard and Transformer Truncation Limit}
-Figure~\ref{fig:eda-imbalance-length} visualizes the two structural challenges shaping our model architecture. First, the head-to-tail class skew is \textbf{120.4:1}, ranging from \textit{Loss of Control (Inflight)} (3,972 cases, 18.35\%) down to \textit{Medical Event} (33 cases, 0.15\%), with 9 classes containing fewer than 200 instances. Second, report lengths are right-skewed: \textbf{8.40\% of narratives exceed 380 words} (~512 WordPiece tokens, with 7.37\% exceeding 400 words). Because DistilBERT truncates beyond 512 tokens, late-paragraph impact outcomes risk clipping on long narratives unless complemented by full-document sparse lexical classifiers.
+\subsection{Class Imbalance and the Transformer Input Limit}
+Two properties of the data shape the model design (Figure~\ref{fig:eda-imbalance-length}). First, the classes are highly imbalanced. The largest class, \textit{Loss of Control (Inflight)}, has 3,972 reports (18.35\%), and the smallest, \textit{Medical Event}, has 33 (0.15\%), a ratio of 120.4:1. Nine classes have fewer than 200 reports. Second, report length is right-skewed. Of all narratives, 8.40\% exceed 380 words, which is about the 512-token WordPiece limit of DistilBERT, and 7.37\% exceed 400 words. DistilBERT drops text past the limit, so it can miss outcomes described at the end of long reports. Sparse lexical models read the full report and can make up for this.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig03_eda_imbalance_and_length.pdf}
-\caption{Primary structural challenges: (a) 120.4:1 class skew across the 25 CICTT targets (dashed line marks the $n < 200$ rare-class tail) and (b) raw vs lemmatized word counts showing 8.40\% of narratives exceeding the ~380-word (~512 WordPiece token) transformer limit.}
+\caption{Main data challenges. (a) Class sizes across the 25 CICTT classes, with a dashed line at $n = 200$. (b) Raw and lemmatized word counts. 8.40\% of narratives exceed about 380 words (about 512 WordPiece tokens).}
 \label{fig:eda-imbalance-length}
 \end{figure}
 
 \begin{takeawaybox}[BaseModel]{Intermediate Takeaway (Section 2)}
-Standardized labeling requires resisting a pure accuracy objective: 120.4:1 label imbalance demands Macro F1 tracking, \texttt{analysisNarrative} minimizes boilerplate noise at 90.9\% completeness and 8.40\% extreme-length narratives make pure 512-token transformers structurally incomplete on long reports.
+The 120.4:1 class imbalance makes Macro F1 the main metric. \texttt{analysisNarrative} is the most complete field (90.9\%) and has the least boilerplate. Because 8.40\% of narratives exceed the 512-token limit, a transformer alone cannot read every report in full.
 \end{takeawaybox}
 
 % =========================================================================
 % Section 3: Feature Engineering & 6x5 Benchmark Matrix
 % =========================================================================
-\section{Feature Engineering and the 6x5 Benchmark Matrix}
+\section{Feature Engineering and the $6\times5$ Benchmark Matrix}
 
-\subsection{Lexical Separability vs Dense Compression}
-To quantify how informative individual domain terms are before complex neural modeling, we evaluated aggregate Chi-square discriminative power and TruncatedSVD variance retention on the 17,320 training narratives (Figure~\ref{fig:chi2-lsa}). Strong domain markers separate specialized categories: \texttt{"deer"} ($\chi^2 = 3,362.9$ for \textit{Wildlife Encounter (non-bird)}), \texttt{"bird"} ($2,446.1$), \texttt{"flight attendant"} ($1,686.0$ for \textit{Cabin Safety}), \texttt{"turbulence"} ($1,270.3$) and \texttt{"fuel tank"} ($621.9$). Conversely, Figure~\ref{fig:chi2-lsa}(b) explains why aggressive linear dimensionality reduction lags behind sparse lexical models: 300 TruncatedSVD components (\texttt{R4 LSA}) retain only \textbf{33.09\%} of the cumulative TF-IDF variance (14.4\% at 50 dims, 24.2\% at 150 dims), smoothing away discriminative tail keywords.
+\subsection{Lexical Features vs Dense Compression}
+On the 17,320 training narratives, single domain terms separate several classes well (Figure~\ref{fig:chi2-lsa}(a)). The highest chi-square scores belong to \texttt{"deer"} ($\chi^2 = 3{,}362.9$, \textit{Wildlife Encounter (non-bird)}), \texttt{"bird"} (2,446.1), \texttt{"flight attendant"} (1,686.0, \textit{Cabin Safety}), \texttt{"turbulence"} (1,270.3) and \texttt{"fuel tank"} (621.9). Dense compression loses much of this signal (Figure~\ref{fig:chi2-lsa}(b)). Latent semantic analysis (LSA) with 300 TruncatedSVD components (\texttt{R4}) keeps only 33.09\% of the TF-IDF variance (14.4\% at 50 dimensions and 24.2\% at 150). The lost variance includes rare keywords that identify specific classes.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig04_feature_space_chi2_lsa.pdf}
-\caption{Feature-space structure on the training split: (a) top-15 lemmatized unigrams/bigrams ranked by Chi-square statistic with dominant associated CICTT class and (b) TruncatedSVD cumulative variance showing only 33.1\% retention at 300 dimensions.}
+\caption{Feature space on the training set. (a) Top 15 lemmatized unigrams and bigrams by chi-square score, labeled with their most associated class. (b) Cumulative TruncatedSVD variance, which reaches 33.1\% at 300 dimensions.}
 \label{fig:chi2-lsa}
 \end{figure}
 
-\subsection{Systematic 6 Representations x 5 Classifiers Evaluation}
-We conducted a full factorial evaluation crossing six text representations (\texttt{R1}-\texttt{R6}, Table~\ref{tab:reps}) with five classifier architectures (\texttt{M1}: Naive Bayes, \texttt{M2}: Logistic Regression, \texttt{M3}: Linear SVC, \texttt{M4}: Random Forest, \texttt{M5}: Two-Layer MLP). Figure~\ref{fig:matrix-heatmaps} maps both Macro F1 and Test Accuracy across all 30 runs.
+\subsection{Six Representations $\times$ Five Classifiers}
+The benchmark crosses six text representations (\texttt{R1}--\texttt{R6}, Table~\ref{tab:reps}) with five classifiers: Naive Bayes (\texttt{M1}), logistic regression (\texttt{M2}), a linear support vector classifier (\texttt{M3}, \texttt{LinearSVC}), random forest (\texttt{M4}) and a two-layer multilayer perceptron (\texttt{M5}, MLP). Figure~\ref{fig:matrix-heatmaps} shows Macro F1 and test accuracy for all 30 runs.
 
 \begin{table}[htbp]
 \centering
-\caption{Text representations evaluated in the 30-run benchmark matrix.}
+\caption{Text representations in the 30-run benchmark.}
 \label{tab:reps}
 \small
 \begin{tabularx}{\textwidth}{@{}llXrr@{}}
@@ -273,22 +280,22 @@ R6 & DistilBERT Vecs & Fine-tuned DistilBERT \texttt{[CLS]} embeddings & 768 & \
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig05_matrix_6x5_heatmaps.pdf}
-\caption{Complete 30-run evaluation matrix across all six text representations and five classifiers: (a) Macro F1 (\%) and (b) Test Accuracy (\%). Linear margin models (\texttt{M2}, \texttt{M3}) paired with \texttt{R2} or \texttt{R6} dominate.}
+\caption{All 30 runs of the benchmark. (a) Macro F1 (\%). (b) Test accuracy (\%). Linear models (\texttt{M2}, \texttt{M3}) on \texttt{R2} or \texttt{R6} score highest.}
 \label{fig:matrix-heatmaps}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig06_matrix_marginals_and_pareto.pdf}
-\caption{Representation efficiency analysis: (a) 5-classifier mean vs peak Macro F1 highlighting \texttt{R2} and \texttt{R6} stability and (b) Macro F1 vs log-scale training runtime showing the speed-quality trade-off of classical \texttt{R2 + M3} (4.5s) vs \texttt{R6 + M3} (92.2s).}
+\caption{Stability and cost of each representation. (a) Mean and best Macro F1 across the five classifiers. \texttt{R2} and \texttt{R6} are the most stable. (b) Macro F1 against training time on a log scale. \texttt{R2 + M3} trains in 4.5\,s and \texttt{R6 + M3} in 92.2\,s.}
 \label{fig:matrix-pareto}
 \end{figure}
 
-Figure~\ref{fig:matrix-pareto} shows three findings from the 30-run matrix:
+The matrix shows three results (Figure~\ref{fig:matrix-pareto}):
 \begin{enumerate}
-    \item \textbf{Linear Margins Beat Trees on High-Dimensional Text:} Across all representations, \texttt{M4 Random Forest} collapses to 12.49-35.60\% Macro F1 because axis-aligned splits struggle on sparse bags-of-words and correlated dense embeddings. Conversely, \texttt{M3 Linear SVC} leads on \texttt{R2} (58.85\%), \texttt{R3} (55.81\%), \texttt{R5} (45.70\%) and \texttt{R6} (60.21\%).
-    \item \textbf{Zero-Shot Embeddings Miss Aviation Jargon:} Frozen \texttt{R5 Sentence-Transformers} (\texttt{all-\allowbreak MiniLM-\allowbreak L6-\allowbreak v2}) underperform simple Bag-of-Words across linear models (45.70\% vs 48.34-53.22\%) because general-domain semantic similarity conflates distinct regulatory terms (e.g., landing overrun vs inflight upset).
-    \item \textbf{Pareto Frontier Trade-off:} On the accuracy-runtime frontier (Figure~\ref{fig:matrix-pareto}(b)), \texttt{R2 Word TF-IDF + M3 LinearSVC} achieves 58.85\% Macro F1 (67.61\% Accuracy) in just \textbf{4.51 seconds}, whereas fitting SVC atop fine-tuned \texttt{R6 DistilBERT} vectors reaches \textbf{60.21\% Macro F1} (69.91\% Accuracy) at 92.16 seconds fit time (plus GPU extraction).
+    \item \textbf{Linear models beat tree models on text.} Random forest (\texttt{M4}) reaches only 12.49--35.60\% Macro F1 across representations, because axis-aligned splits handle sparse word counts and correlated dense embeddings poorly. \texttt{LinearSVC} (\texttt{M3}) gives the best result on \texttt{R2} (58.85\%), \texttt{R3} (55.81\%) and \texttt{R6} (60.21\%).
+    \item \textbf{General-purpose sentence embeddings miss aviation terms.} With linear models, frozen \texttt{all-\allowbreak MiniLM-\allowbreak L6-\allowbreak v2} embeddings (\texttt{R5}) score lower than plain bag-of-words (45.70\% vs 48.34--53.22\%). General semantic similarity merges terms that aviation keeps apart, such as a landing overrun and an inflight upset.
+    \item \textbf{TF-IDF with \texttt{LinearSVC} is the best trade-off between speed and quality.} \texttt{R2 + M3} reaches 58.85\% Macro F1 (67.61\% accuracy) in 4.51 seconds. \texttt{LinearSVC} on fine-tuned DistilBERT embeddings (\texttt{R6}) reaches 60.21\% (69.91\% accuracy) but takes 92.16 seconds, plus GPU time to extract the embeddings.
 \end{enumerate}
 
 % =========================================================================
@@ -296,45 +303,46 @@ Figure~\ref{fig:matrix-pareto} shows three findings from the 30-run matrix:
 % =========================================================================
 \section{Validation Stability and Transformer Modeling}
 
-Before building multi-model ensembles, we audited whether our baseline suffered from split sensitivity, temporal vocabulary drift, or out-of-domain pretraining limitations. Figure~\ref{fig:val-transformers}(a) summarizes all validation and neural experiments across six configurations.
+Before building ensembles, the baseline is checked for three risks: sensitivity to the test split, vocabulary drift over time and the limits of general-domain pretraining. Figure~\ref{fig:val-transformers}(a) summarizes the six configurations.
 
-\subsection{Cross-Validation and Chronological Shift Audit}
-Evaluating the Phase 1 balanced \texttt{LinearSVC} pipeline (10k Word TF-IDF, $C=0.5$, balanced class weighting) across three validation regimes shows stable results with bounded chronological drift:
+\subsection{Cross-Validation and Temporal Split}
+The Phase 1 \texttt{LinearSVC} baseline (10k word TF-IDF features, $C=0.5$, balanced class weights) gives consistent results across three validation setups:
 \begin{itemize}
-    \item \textbf{Stratified 80/20 Hold-Out:} 67.63\% Accuracy and 58.85\% Macro F1 (\texttt{n = 4,331}).
-    \item \textbf{5-Fold Stratified CV:} 58.41\% $\pm$ 1.07\% Macro F1 across folds, verifying that our single test split sits within 0.44 pp of the cross-validation expectation.
-    \item \textbf{Chronological Temporal Split:} Training on the oldest 17,320 cases and testing on the newest 4,331 narratives yields 57.28\% Macro F1 (-1.57 pp vs stratified split), reflecting evolving reporting phrasing and higher shares of preliminary reports in 2024-2026 rather than model overfitting.
+    \item \textbf{Stratified 80/20 split:} 67.63\% accuracy and 58.85\% Macro F1 on 4,331 test reports.
+    \item \textbf{Five-fold stratified cross-validation:} 58.41\% $\pm$ 1.07\% Macro F1. The single test split is 0.44 percentage points (pp) above this mean, well within the spread across folds.
+    \item \textbf{Temporal split:} training on the oldest 17,320 reports and testing on the newest 4,331 gives 57.28\% Macro F1, 1.57 pp below the stratified split. The drop likely comes from changes in reporting style and from the larger share of preliminary reports in recent years, not from overfitting.
 \end{itemize}
 
-\subsection{Domain-Adaptive Pretraining (DAPT) and 5-Fold Cross-Fit}
-Because standard DistilBERT lacks aviation-specific phrasing (\texttt{VFR}, \texttt{IMC}, \texttt{gear-up}, \texttt{density altitude}, \texttt{carburetor ice}), we investigated two neural enhancements trained with inverse-frequency damped class weights ($w_c \propto n_c^{-0.5}$), label smoothing ($0.1$), learning rate $3 \times 10^{-5}$ and up to 8 epochs with early stopping (Figure~\ref{fig:val-transformers}(a)-(b)):
+\subsection{Domain-Adaptive Pretraining and Five-Fold Cross-Fitting}
+\label{sec:dapt}
+Standard DistilBERT has not been trained on aviation terms such as \texttt{VFR} (visual flight rules), \texttt{IMC} (instrument meteorological conditions), \texttt{gear-up}, \texttt{density altitude} or \texttt{carburetor ice}. Three transformer setups are compared (Figure~\ref{fig:val-transformers}). All use class weights $w_c \propto n_c^{-0.5}$, label smoothing of 0.1, a learning rate of $3 \times 10^{-5}$ and up to eight epochs with early stopping.
 \begin{itemize}
-    \item \textbf{Base Fine-Tuned DistilBERT (\texttt{base\_lr3e-05}):} Reaches 68.28\% Accuracy and 57.39\% Macro F1 (Weighted F1 68.16\%): higher overall accuracy than \texttt{LinearSVC} (+0.65 pp) yet lower Macro F1 (-1.46 pp) due to tail-class recall compression.
-    \item \textbf{Domain-Adaptive Pretraining (DAPT):} Running 4 epochs of Masked Language Modeling on 40,000 non-test NTSB narratives drives perplexity sharply down from \textbf{13.36} (Epoch 0) to \textbf{3.78} (Epoch 1), \textbf{3.38} (Epoch 2) and \textbf{3.26} (Epoch 3). Subsequent supervised fine-tuning (best epoch 2 of 4, validation Macro F1 61.51\%) lifts test Macro F1 by +1.23 pp over Base DistilBERT to \textbf{58.62\%} (test Accuracy 67.58\%).
-    \item \textbf{5-Fold Cross-Fit DistilBERT (Kaggle T4):} Training five fold-specific DistilBERT models produces leakage-free Out-of-Fold (OOF) predictions (68.61\% Acc / 56.53\% MF1) and a 5-fold probability average on the hold-out test set achieving \textbf{70.61\% Accuracy}, \textbf{58.94\% Macro F1} and \textbf{70.44\% Weighted F1} (+2.33 pp Accuracy over single DistilBERT). Figure~\ref{fig:val-transformers}(b) tracks validation Macro F1 convergence across all five folds (~1.67 min/epoch), rising smoothly from 41.64\% (Epoch 1) to 55.14\% (Epoch 3) and stabilizing around 56.08\% by Epoch 6.
+    \item \textbf{Base DistilBERT (\texttt{base\_lr3e-05}):} 68.28\% accuracy, 57.39\% Macro F1 and 68.16\% weighted F1. Accuracy is 0.65 pp above \texttt{LinearSVC}, but Macro F1 is 1.46 pp lower because recall drops on small classes.
+    \item \textbf{Domain-adaptive pretraining (DAPT):} four epochs of masked language modeling (MLM) on 40,000 non-test NTSB narratives reduce perplexity from 13.36 before training to 3.78, 3.38 and 3.26 after epochs one, two and three. Fine-tuning the adapted model (best at epoch two of four, validation Macro F1 61.51\%) gives 58.62\% test Macro F1 and 67.58\% accuracy, 1.23 pp Macro F1 above base DistilBERT.
+    \item \textbf{Five-fold cross-fit DistilBERT:} five models, each trained without one fold, give out-of-fold (OOF) predictions for every training report (68.61\% accuracy, 56.53\% Macro F1). Averaging their probabilities on the test set gives 70.61\% accuracy, 58.94\% Macro F1 and 70.44\% weighted F1, 2.33 pp more accuracy than a single DistilBERT. Validation Macro F1 rises from 41.64\% after epoch one to 55.14\% after epoch three and levels off near 56.08\% by epoch six (Figure~\ref{fig:val-transformers}(b)). Each epoch takes about 1.67 minutes per fold on a Kaggle T4 GPU.
 \end{itemize}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig07_validation_and_transformers.pdf}
-\caption{Validation rigor and neural training dynamics: (a) stratified, 5-fold CV and chronological temporal split stability alongside DAPT and 5-fold Cross-Fit transformer gains; (b) validation Macro F1 trajectories across 5 Cross-Fit folds with DAPT perplexity drop.}
+\caption{Validation and transformer training. (a) Macro F1 for the stratified split, five-fold cross-validation and temporal split, alongside the DAPT and cross-fit transformers. (b) Validation Macro F1 per epoch for the five cross-fit folds, with the DAPT perplexity drop.}
 \label{fig:val-transformers}
 \end{figure}
 
-\subsection{Implementation Protocol and Hyperparameter Summary}
-All classical experiments ran deterministically under \texttt{random\_state=42} in \texttt{scikit-learn}, pairing sublinear TF-IDF weighting with $L_2$-regularized linear margin classifiers and Platt/sigmoid probability calibration where raw margins lack normalized posteriors (\texttt{B1}, \texttt{B3}). Neural fine-tuning (\texttt{DistilBERT-base-uncased}) ran on GPU (Kaggle T4 for 5-fold Cross-Fit) using inverse-frequency square-root class weights ($w_c \propto n_c^{-0.5}$), label smoothing ($0.1$), AdamW learning rate $3 \times 10^{-5}$ and up to 8 epochs with validation Macro F1 checkpointing ($\sim 1.67$ min/epoch per fold). Unsupervised Masked Language Modeling adaptation (DAPT) trained for 4 epochs strictly on the 40,000 non-test narrative subset, lowering perplexity from 13.36 (Epoch 0) to 3.78 (Epoch 1), 3.38 (Epoch 2) and 3.26 (Epoch 3) before classifier head initialization.
+\subsection{Implementation Details}
+All classical models use \texttt{scikit-learn} with \texttt{random\_state=42}. They combine sublinear TF-IDF weighting with $L_2$-regularized linear classifiers. Models without probability outputs (\texttt{B1}, \texttt{B3}) use Platt (sigmoid) calibration. DistilBERT (\texttt{DistilBERT-base-uncased}) is fine-tuned on GPU with AdamW, with the training settings from Section~\ref{sec:dapt}, and checkpointed on validation Macro F1. DAPT uses only the 40,000 non-test narratives.
 
 % =========================================================================
 % Section 5: Ensembling, Hybrid Fusion & Statistical Verification
 % =========================================================================
 \section{Ensembling, Hybrid Fusion and Statistical Verification}
 
-\subsection{Engineering Six Structurally Diverse Classical Base Models}
-To exploit distinct inductive biases without neural leakage, we trained six heterogeneous base classifiers (\texttt{B1}-\texttt{B6}, Table~\ref{tab:bases}) under a shared 5-fold stratified OOF protocol inside the 17,320 training cases. Pairwise OOF diversity diagnostics (Figure~\ref{fig:oof-diversity}) prove that error patterns are complementary: agreement spans 64.2\% to 88.6\%, and off-diagonal error rescue rates reach 27.3-28.6\% for balanced \texttt{B2 Word LogReg} over \texttt{B1}/\texttt{B3} and 31.8-40.1\% between \texttt{B6 Complement NB} and linear margin classifiers.
+\subsection{Six Diverse Classical Base Models}
+Six classical base models (\texttt{B1}--\texttt{B6}, Table~\ref{tab:bases}) use different features and learning methods, so they make different errors. All of them are trained with the same five-fold stratified OOF protocol on the 17,320 training reports, with no transformer input. Their OOF predictions overlap only in part (Figure~\ref{fig:oof-diversity}). Pairwise agreement ranges from 64.2\% to 88.6\%. \texttt{B2} (balanced word logistic regression) corrects 27.3--28.6\% of the errors made by \texttt{B1} and \texttt{B3}. \texttt{B6} (Complement Naive Bayes) and the linear models correct 31.8--40.1\% of each other's errors.
 
 \begin{table}[htbp]
 \centering
-\caption{Six diverse classical base models (\texttt{B1}-\texttt{B6}) evaluated via 5-fold OOF and hold-out test.}
+\caption{Six classical base models (\texttt{B1}--\texttt{B6}) with five-fold OOF and test results.}
 \label{tab:bases}
 \small
 \begin{tabularx}{\textwidth}{@{}llXrrr@{}}
@@ -354,16 +362,24 @@ B6 & Complement NB & Word TF-IDF unigram/bigram prior-corrected & 34.31\% & 61.6
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig08_ensemble_diversity.pdf}
-\caption{5-fold OOF diversity across \texttt{B1}-\texttt{B6}: (a) pairwise agreement rates showing structured disagreement (64.2-88.6\%) and (b) directional error rescue rates proving weak/linear models fix distinct tail errors.}
+\caption{Five-fold OOF diversity of \texttt{B1}--\texttt{B6}. (a) Pairwise agreement (64.2--88.6\%). (b) Share of one model's errors that another model corrects. Weaker models correct different errors on small classes.}
 \label{fig:oof-diversity}
 \end{figure}
 
-\subsection{Classical Ensembles (\texttt{E1}-\texttt{E5}) vs Hybrid Neural Fusion (\texttt{E6}, \texttt{E7}, \texttt{E7*})}
-We compared five classical combination rules (\texttt{E1}: majority vote top-5; \texttt{E2}: equal soft vote top-5 excluding \texttt{B6}; \texttt{E3}: equal soft vote all-6; \texttt{E4}: Dirichlet OOF-optimized weights \{B1: 0.061, B2: 0.468, B3: 0.175, B4: 0.038, B5: 0.248, B6: 0.009\}; \texttt{E5}: 150-feature OOF Logistic Regression stacking with $C=2.0$) against additive probability fusion with DistilBERT (\texttt{E6}, \texttt{E7}, \texttt{E7*}). Figure~\ref{fig:full-benchmark} presents the complete 19-model color-coded progression comparing Macro F1 (colored by modeling stage) against Test Accuracy, and Table~\ref{tab:ensembles} reports exact hold-out figures.
+\subsection{Classical Ensembles vs Hybrid Ensembles}
+Five classical ensembles combine the base models:
+\begin{itemize}
+    \item \texttt{E1}: majority vote of the top five base models.
+    \item \texttt{E2}: equal-weight soft vote of the top five (without \texttt{B6}).
+    \item \texttt{E3}: equal-weight soft vote of all six.
+    \item \texttt{E4}: soft vote with Dirichlet weights optimized on OOF predictions (\texttt{B1} 0.061, \texttt{B2} 0.468, \texttt{B3} 0.175, \texttt{B4} 0.038, \texttt{B5} 0.248, \texttt{B6} 0.009).
+    \item \texttt{E5}: logistic regression stacking on 150 OOF probability features ($C=2.0$).
+\end{itemize}
+Three hybrid ensembles add DistilBERT probabilities to \texttt{E3}: \texttt{E6} (6/7 \texttt{E3} + 1/7 base DistilBERT), \texttt{E7} (6/7 \texttt{E3} + 1/7 cross-fit DistilBERT) and \texttt{E7*} (0.70 \texttt{E3} + 0.30 cross-fit DistilBERT, with the weight chosen post hoc). Table~\ref{tab:ensembles} gives the test results. Figure~\ref{fig:full-benchmark} compares all 19 models.
 
 \begin{table}[htbp]
 \centering
-\caption{Ensemble progression (\texttt{E1}-\texttt{E7*}) against single-model anchors on the 4,331 hold-out test set.}
+\caption{Ensembles (\texttt{E1}--\texttt{E7*}) and single-model baselines on the 4,331 test reports.}
 \label{tab:ensembles}
 \footnotesize
 \setlength{\tabcolsep}{4.5pt}
@@ -391,30 +407,30 @@ E7 & Hybrid: 6/7 E3 + 1/7 Cross-Fit BERT & n/a & 70.86\% & 61.35\% & 70.28\% \\
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig09_full_benchmark_colorcoded.pdf}
-\caption{Complete 19-model progression color-coded by family/stage (Single Baseline orange, Diverse Bases steel blue, Transformers coral, Classical Ensembles teal, Hybrid Ensembles violet) with Test Accuracy companion bars.}
+\caption{All 19 models by family: single baseline (orange), base models (steel blue), transformers (coral), classical ensembles (teal) and hybrid ensembles (violet). Bars show Macro F1 with test accuracy alongside.}
 \label{fig:full-benchmark}
 \end{figure}
 
-Three findings emerge clearly from Figure~\ref{fig:full-benchmark} and Table~\ref{tab:ensembles}:
+The results show three patterns:
 \begin{itemize}
-    \item \textbf{Simple Equal Averaging Beats Complex Meta-Learners on Skewed Targets:} Although Dirichlet weighting (\texttt{E4}) optimizes 5-fold OOF Macro F1 (60.40\%), equal soft voting across all six bases (\texttt{E3}) generalizes better on hold-out test (\textbf{60.59\% Macro F1}), beating stacking (\texttt{E5}, 59.56\%) and hard voting (\texttt{E1}, 60.28\%) because uniform weights stabilize tail probabilities without overfitting fold variance. Keeping low-MF1 \texttt{B6} (\texttt{E3} vs \texttt{E2}) adds +0.11 pp Macro F1 due to its 40.1\% rescue diversity on rare classes.
-    \item \textbf{Hybrid Classical-Neural Fusion (\texttt{E6}) Outperforms Both Constituents:} Blending 6/7 \texttt{E3} probabilities with 1/7 fine-tuned DistilBERT (\texttt{E6}) elevates Test Macro F1 to \textbf{61.44\%} (+0.85 pp over \texttt{E3}, +4.05 pp over Base DistilBERT) and Test Accuracy to \textbf{70.93\%}.
-    \item \textbf{Cross-Fit Strength Increases Optimal Transformer Weight (\texttt{E7*}):} In post-hoc blend weight sweeps (Figure~\ref{fig:hybrid-tests}(b)), Base DistilBERT peaks sharply near $\alpha = 0.10$-0.143 (\texttt{E6}) and collapses once neural noise dominates ($\alpha > 0.25$). Because 5-fold Cross-Fit DistilBERT exhibits lower variance and higher standalone accuracy (70.61\% vs 68.28\%), blending it with \texttt{E3} rises smoothly to a Macro F1 peak of \textbf{62.31\%} (and 71.78\% Accuracy) at $\alpha = 0.30$ (\texttt{E7*}) and peaks in Accuracy at 72.06\% ($\alpha = 0.375$).
+    \item \textbf{Equal averaging generalizes best among the classical ensembles.} \texttt{E4} has the highest OOF Macro F1 (60.40\%), but \texttt{E3} scores highest on the test set (60.59\%), above stacking (\texttt{E5}, 59.56\%) and majority voting (\texttt{E1}, 60.28\%). Equal weights are less likely to overfit the folds. Keeping the weak \texttt{B6} adds 0.11 pp (\texttt{E3} vs \texttt{E2}), because it corrects errors on rare classes that the other models miss.
+    \item \textbf{The hybrid \texttt{E6} beats both of its parts.} Giving DistilBERT 1/7 of the weight raises test Macro F1 to 61.44\% (0.85 pp above \texttt{E3} and 4.05 pp above base DistilBERT) and accuracy to 70.93\%.
+    \item \textbf{Cross-fit DistilBERT supports a higher blend weight.} In the post-hoc weight sweep (Figure~\ref{fig:hybrid-tests}(b)), base DistilBERT works best at $\alpha = 0.10$--$0.143$ and lowers the results above $\alpha = 0.25$. The cross-fit model is more accurate on its own (70.61\% vs 68.28\%) and more stable. With it, Macro F1 keeps rising to 62.31\% (71.78\% accuracy) at $\alpha = 0.30$ (\texttt{E7*}). Accuracy peaks at 72.06\% at $\alpha = 0.375$.
 \end{itemize}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig10_hybrid_mechanics_and_tests.pdf}
-\caption{Mechanics and statistical significance of hybrid fusion: (a) case-level rescues vs regressions, (b) convex blend sweep showing higher optimal weight for 5-fold Cross-Fit BERT (\texttt{E7*} at $\alpha=0.30$) and (c) 1,000-resample paired bootstrap 95\% CIs annotated with exact two-sided McNemar binomial $p$-values.}
+\caption{Hybrid ensemble mechanics and significance. (a) Test reports that the hybrid corrects and newly misclassifies. (b) Blend-weight sweep. Cross-fit DistilBERT supports a higher weight (\texttt{E7*} at $\alpha=0.30$). (c) Paired bootstrap 95\% confidence intervals (1,000 resamples) with exact two-sided McNemar $p$-values.}
 \label{fig:hybrid-tests}
 \end{figure}
 
-\subsection{Exact McNemar and Paired Bootstrap Hypothesis Tests}
-To ensure gains do not stem from random test fluctuations, Table~\ref{tab:sig-tests} and Figure~\ref{fig:hybrid-tests}(c) report exact case-level discordant outcomes, two-sided McNemar binomial $p$-values and 1,000-resample paired bootstrap 95\% confidence intervals across key transitions:
+\subsection{Significance Tests}
+Table~\ref{tab:sig-tests} and Figure~\ref{fig:hybrid-tests}(c) test whether the gains could come from chance. For each pair of models, the table lists the reports that the newer model corrects or newly misclassifies, the exact two-sided McNemar $p$-value and paired bootstrap 95\% confidence intervals (1,000 resamples) for the change in accuracy and Macro F1.
 
 \begin{table}[htbp]
 \centering
-\caption{Statistical significance across 4,331 paired test cases (two-sided McNemar exact test and 1,000-resample bootstrap 95\% CI). \texttt{E7*} reflects a post-hoc blend-weight sweep.}
+\caption{Significance tests on 4,331 paired test reports (exact two-sided McNemar test and bootstrap 95\% CI with 1,000 resamples). \texttt{E7*} uses a post-hoc blend weight.}
 \label{tab:sig-tests}
 \footnotesize
 \setlength{\tabcolsep}{4.5pt}
@@ -431,10 +447,10 @@ E7* ($\alpha=0.30$) vs E6 & +126 & -89 & +37 & $0.0139$ & +0.85 (+0.23, +1.50) &
 \end{tabular}
 \end{table}
 
-Statistically, both the classical ensemble gain (\texttt{E3} over \texttt{LinearSVC}) and the hybrid gain (\texttt{E6} over both \texttt{LinearSVC} and \texttt{Base DistilBERT}) are highly significant ($p < 10^{-7}$), with bootstrap 95\% CIs excluding zero in both Accuracy (+3.32 pp vs SVC, +2.66 pp vs BERT) and Macro F1 (+2.59 pp vs SVC, +4.05 pp vs BERT). Adding Base DistilBERT atop \texttt{E3} (\texttt{E6 vs E3}) produces a positive net flip of +36 cases ($p = 0.055$), while upgrading to Cross-Fit DistilBERT at $\alpha=0.30$ (\texttt{E7* vs E6}) yields another +37 net rescues ($p = 0.014$).
+\texttt{E6} improves significantly on both single models ($p < 0.0001$). Its confidence intervals exclude zero for accuracy (+3.32 pp vs \texttt{LinearSVC} and +2.66 pp vs base DistilBERT) and for Macro F1 (+2.59 pp and +4.05 pp). \texttt{E3} improves accuracy over \texttt{LinearSVC} significantly (+2.49 pp, $p < 0.0001$), but the confidence interval for its Macro F1 gain (+1.74 pp) includes zero. Adding base DistilBERT to \texttt{E3} (\texttt{E6} vs \texttt{E3}) corrects 36 more reports than it newly misclassifies, which is not significant ($p = 0.055$). Switching to cross-fit DistilBERT at $\alpha = 0.30$ (\texttt{E7*} vs \texttt{E6}) adds 37 more ($p = 0.014$).
 
 \begin{takeawaybox}[ClassicalEnsemble]{Intermediate Takeaway (Section 5)}
-Ensembling orthogonal TF-IDF views (\texttt{B1}-\texttt{B6}) raises Accuracy by +2.49 pp and rescues +108 net cases ($p < 0.001$). Hybrid fusion (\texttt{E6}) stabilizes minority classes against single-neural drift (+4.05 pp Macro F1, $p < 0.001$), and variance-reduced 5-fold Cross-Fit transformers push peak performance further to 62.31\% Macro F1 (\texttt{E7*}).
+Averaging six classical models raises accuracy by 2.49 pp over a single \texttt{LinearSVC} ($p < 0.0001$). Adding DistilBERT (\texttt{E6}) raises Macro F1 by 4.05 pp over DistilBERT alone ($p < 0.0001$). A cross-fit transformer with a tuned weight (\texttt{E7*}) reaches 62.31\% Macro F1.
 \end{takeawaybox}
 
 % =========================================================================
@@ -442,46 +458,46 @@ Ensembling orthogonal TF-IDF views (\texttt{B1}-\texttt{B6}) raises Accuracy by 
 % =========================================================================
 \section{Error Analysis, NTSB SOE Audit and Diagnostics}
 
-\subsection{Per-Class Performance and Confusion Shifts}
-Figure~\ref{fig:per-class-f1} breaks down per-class test F1 across all 25 categories ordered by test support ($n=794$ down to $n=7$), with complete metrics detailed in Appendix~\ref{app:perclass}. Head categories and physically distinct hazards achieve strong precision and recall: \textit{Birdstrike} (91.6\% F1 in \texttt{E6}), \textit{Turbulence} (88.2\%), \textit{Wildlife (Non-Bird)} (85.0\%), \textit{Fire} (83.3\%), \textit{Powerplant Failure} (81.9\%), \textit{Fuel} (77.6\%) and \textit{Loss of Control (Ground)} (77.4\%). Figure~\ref{fig:per-class-f1}(b) reveals where \texttt{E6} beats \texttt{Base DistilBERT} by the widest margin: rare and specialized classes such as \textit{Medical Event} (+19.4 pp), \textit{Loss of Lift} (+15.4 pp), \textit{Icing} (+11.4 pp), \textit{Unintended IMC} (+9.4 pp) and \textit{Ground Handling} (+8.4 pp), because sparse lexical bigrams prevent neural collapse on 30-165 training examples.
+\subsection{Per-Class Performance}
+Figure~\ref{fig:per-class-f1} shows test F1 for all 25 classes, from the largest ($n=794$) to the smallest ($n=7$). Appendix~\ref{app:perclass} lists the full metrics. \texttt{E6} scores highest on large classes and on hazards with distinctive vocabulary: \textit{Birdstrike} (91.6\% F1), \textit{Turbulence} (88.2\%), \textit{Wildlife (Non-Bird)} (85.0\%), \textit{Fire} (83.3\%), \textit{Powerplant Failure} (81.9\%), \textit{Fuel} (77.6\%) and \textit{Loss of Control (Ground)} (77.4\%). Compared with base DistilBERT, \texttt{E6} gains most on small classes: \textit{Medical Event} (+19.4 pp), \textit{Loss of Lift} (+15.4 pp), \textit{Icing} (+11.4 pp), \textit{Unintended IMC} (+9.4 pp) and \textit{Ground Handling} (+8.4 pp). These classes have only 30--165 training examples each and likely benefit from the keyword features of the sparse models.
 
-Conversely, \textit{Abrupt Maneuver} ($n=32$ test) collapses across all architectures (4.3\% F1 in Single LinearSVC and 0.0\% F1 in \texttt{E6}; 34\% confused into \textit{LOC-Inflight} and 16\% into \textit{Abnormal Runway} as seen in Figure~\ref{fig:cm-full-25}), because sudden pilot avoidance or upset maneuvers almost always precede or coincide with an inflight loss of control narrative. Similarly, \textit{Navigation Error} ($n=9$ test) reaches only 22.2\% recall (30.8\% F1), splitting equally across \textit{CFIT} and \textit{Collision Takeoff/Land}.
+Two classes fail. \textit{Abrupt Maneuver} (32 test reports) reaches 4.3\% F1 with \texttt{LinearSVC} and 0.0\% with \texttt{E6}. Of its reports, 34\% are classified as loss of control inflight (\textit{LOC-Inflight}) and 16\% as \textit{Abnormal Runway} (Figure~\ref{fig:cm-full-25}), because an abrupt maneuver usually comes right before or during a loss of control. \textit{Navigation Error} (nine test reports) reaches 22.2\% recall (30.8\% F1). Its errors split equally between controlled flight into terrain (\textit{CFIT}) and \textit{Collision Takeoff/Land}.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig11_per_class_f1_and_deltas.pdf}
-\caption{Per-class generalization across 25 categories sorted by support: (a) F1 comparison of Base DistilBERT, \texttt{E3} and \texttt{E6}; (b) diverging F1 deltas proving substantial hybrid gains on minority classes.}
+\caption{Per-class test F1 for the 25 classes, sorted by size. (a) F1 of base DistilBERT, \texttt{E3} and \texttt{E6}. (b) F1 change from base DistilBERT to \texttt{E6}, with the largest gains on small classes.}
 \label{fig:per-class-f1}
 \end{figure}
 
-Comparing the top-8 classes between \texttt{E6 Hybrid} and our single \texttt{LinearSVC} anchor (Figure~\ref{fig:top8-soe}(a)) shows clean diagonal concentration: \textit{LOC-Inflight} (+10.5 pp recall), \textit{Collision Takeoff/Land} (+7.6 pp), \textit{LOC-Ground} (+6.3 pp), \textit{Abnormal Runway} (+3.7 pp) and \textit{Powerplant Failure} (+2.2 pp) all gain markedly while cutting \textit{CFIT}-to-\textit{LOC-Inflight} leakage.
+Among the eight largest classes, \texttt{E6} has higher recall than \texttt{LinearSVC} (Figure~\ref{fig:top8-soe}(a)): \textit{LOC-Inflight} (+10.5 pp), \textit{Collision Takeoff/Land} (+7.6 pp), \textit{LOC-Ground} (+6.3 pp), \textit{Abnormal Runway} (+3.7 pp) and \textit{Powerplant Failure} (+2.2 pp). It also confuses \textit{CFIT} with \textit{LOC-Inflight} less often.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig12_top8_delta_and_confusion_pairs.pdf}
-\caption{Structural error behavior: (a) Top-8 class confusion delta (\texttt{E6 Hybrid} minus \texttt{Single LinearSVC}) showing strong diagonal recall gains; (b) Top-12 misclassification pairs disaggregated by whether \texttt{E6}'s predicted label appears verbatim in the official NTSB SOE chain.}
+\caption{Error structure. (a) Change in the confusion matrix of the eight largest classes from \texttt{LinearSVC} to \texttt{E6}. Recall rises on the diagonal. (b) The 12 most frequent misclassifications, split by whether the predicted label appears in the official NTSB SOE chain.}
 \label{fig:top8-soe}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.96\textwidth]{figures/fig13_confusion_matrix_hybrid.pdf}
-\caption{Full 25x25 row-normalized confusion matrix for \texttt{E6 Hybrid} on the 4,331 hold-out cases (cells $\ge 2.5\%$ annotated). Off-diagonal density clusters within causal physical pairs (\texttt{Powerplant Fail <-> Fuel}, \texttt{LOC-Ground <-> Abnormal Runway}).}
+\caption{Row-normalized $25\times25$ confusion matrix of \texttt{E6} on the 4,331 test reports (cells $\ge 2.5\%$ annotated). Most off-diagonal errors fall between causally linked classes, such as \texttt{Powerplant Fail} and \texttt{Fuel} or \texttt{LOC-Ground} and \texttt{Abnormal Runway}.}
 \label{fig:cm-full-25}
 \end{figure}
 
-\subsection{Full 4,331-Case NTSB Sequence-of-Events (SOE) Attribution Audit}
-Streaming all 4,331 test cases from \texttt{data/ntsb\_cases.json} uncovers why single-label accuracy faces a structural taxonomic ceiling: \textbf{3,286 of 4,331 test accidents (75.87\%) contain multiple CICTT events} in their official NTSB Sequence of Events chain, yet standard supervised classification scores only one label (\texttt{isDefiningEvent = True}) as correct. Auditing all 1,259 misclassifications made by \texttt{E6 Hybrid} shows:
+\subsection{Audit Against the NTSB Sequence of Events}
+Single-label scoring has a built-in limit. Of the 4,331 test accidents, 3,286 (75.87\%) have more than one CICTT event in their official NTSB SOE chain, but only the defining event (\texttt{isDefiningEvent = True}) counts as correct. An audit of all 1,259 \texttt{E6} errors against the SOE chains shows two things:
 \begin{itemize}
-    \item \textbf{413 of 1,259 total \texttt{E6} errors (32.80\%)} and \textbf{41.72\% of multi-event errors} (413/990) predict another CICTT category that \textbf{actually occurred in the official NTSB SOE chain} for that exact investigation (matching an earlier 90-sample manual audit on \texttt{LinearSVC}, 30.0\%).
-    \item Disaggregating the Top-12 confusion pairs in Figure~\ref{fig:top8-soe}(b) reveals causal vs genuine boundaries: \textit{LOC-Inflight $\to$ Powerplant Fail} has a \textbf{76.0\% SOE overlap} (engine trouble triggered inflight loss of control), \textit{LOC-Ground $\to$ Abnormal Runway} reaches \textbf{67.3\% SOE overlap} and \textit{LOC-Inflight $\to$ Abnormal Runway} reaches \textbf{60.0\%}. In contrast, \textit{Collision Takeoff/Land $\to$ LOC-Inflight} (7.1\% SOE) reflects genuine narrative phase-boundary ambiguity rather than multi-event labeling.
+    \item In 413 errors (32.80\%), the predicted category is another event in the SOE chain of the same accident. Among errors on multi-event accidents, the share is 41.72\% (413 of 990). An earlier manual audit of 90 \texttt{LinearSVC} errors found 30.0\%.
+    \item The share differs by confusion pair (Figure~\ref{fig:top8-soe}(b)). It is 76.0\% for \textit{LOC-Inflight} $\to$ \textit{Powerplant Fail}, where engine trouble led to the loss of control, 67.3\% for \textit{LOC-Ground} $\to$ \textit{Abnormal Runway} and 60.0\% for \textit{LOC-Inflight} $\to$ \textit{Abnormal Runway}. For \textit{Collision Takeoff/Land} $\to$ \textit{LOC-Inflight} it is only 7.1\%. These errors come from unclear boundaries between flight phases, not from multi-event accidents.
 \end{itemize}
 
-Table~\ref{tab:case-studies} documents five real hold-out misclassifications spanning our failure taxonomy: SOE chain attribution ambiguity, phase-boundary overlap, severe minority collapse and lexical keyword attraction.
+Table~\ref{tab:case-studies} shows five test errors that cover four error types: SOE chain attribution, flight-phase overlap, small-class failure and keyword attraction.
 
 \begin{table}[htbp]
 \centering
-\caption{Representative hold-out misclassifications by \texttt{E6 Hybrid} traced against official NTSB SOE chains.}
+\caption{Example \texttt{E6} test errors compared with the official NTSB SOE chains.}
 \label{tab:case-studies}
 \scriptsize
 \setlength{\tabcolsep}{4pt}
@@ -498,18 +514,18 @@ Lexical Keyword Trap & \texttt{WPR24LA305} & True: Abrupt Maneuv. \newline Pred:
 \end{tabularx}
 \end{table}
 
-\subsection{Operational Diagnostics: Top-$k$ Triage, Calibration and Document Length}
-Figure~\ref{fig:diagnostics} measures operational readiness for human-in-the-loop safety coding:
+\subsection{Operational Diagnostics: Top-$k$, Calibration and Report Length}
+Figure~\ref{fig:diagnostics} shows how the model would work as a support tool for human coders:
 \begin{itemize}
-    \item \textbf{Top-$k$ Decision Support (Figure~\ref{fig:diagnostics}(a)):} Because SOE chains embed closely competing events, \texttt{E6 Hybrid} jumps from 70.93\% Top-1 accuracy to \textbf{87.74\% Top-2}, \textbf{93.21\% Top-3} and \textbf{97.18\% Top-5} recall (\texttt{E7} reaches 97.34\% Top-5), which supports a Top-3 suggestion list for NTSB analysts.
-    \item \textbf{Probability Calibration (Figure~\ref{fig:diagnostics}(b)):} Expected Calibration Error (ECE) is 12.97\% for 5-fold Cross-Fit DistilBERT vs 15.57\% for \texttt{E6} and 18.12\% for \texttt{E3}. Because soft-averaging six calibrated/regularized models pulls maximum predicted probabilities below empirical accuracy (the ensemble curves lie cleanly above the diagonal), \texttt{E6} is systematically \textit{under-confident} rather than dangerously over-confident. Temperature scaling may align confidence thresholds without altering Top-1 rankings.
-    \item \textbf{Resilience Across Narrative Length Quintiles (Figure~\ref{fig:diagnostics}(c)):} Partitioning test reports into word-count quintiles (\texttt{Q1}: 1-99 words up to \texttt{Q5}: 261-3,866 words) exposes Base DistilBERT's weakness on intermediate and long narratives (66.40\% in Q2, 67.51\% in Q5). By aggregating full-document lexical signals with Cross-Fit neural features, \texttt{E6} leads all quintiles except a narrow 0.58 pp tie in short \texttt{Q1} narratives, reaching \textbf{69.80\%} Accuracy in extreme-length \texttt{Q5} vs 67.51\% for Base DistilBERT (+2.29 pp).
+    \item \textbf{Top-$k$ suggestions (Figure~\ref{fig:diagnostics}(a)):} many reports have several competing events, so the correct category is often the second or third prediction. \texttt{E6} reaches 70.93\% top-1 accuracy and 87.74\% top-2, 93.21\% top-3 and 97.18\% top-5 recall (\texttt{E7}: 97.34\% top-5). A list of the top three suggestions contains the correct category for most reports.
+    \item \textbf{Calibration (Figure~\ref{fig:diagnostics}(b)):} expected calibration error (ECE) is 12.97\% for cross-fit DistilBERT, 15.57\% for \texttt{E6} and 18.12\% for \texttt{E3}. Averaging six models pulls the highest predicted probability below the actual accuracy, so the ensemble curves lie above the diagonal. \texttt{E6} is under-confident, not over-confident. Temperature scaling may correct this without changing the top-1 predictions.
+    \item \textbf{Report length (Figure~\ref{fig:diagnostics}(c)):} the test reports are split into five length groups, from \texttt{Q1} (1--99 words) to \texttt{Q5} (261--3,866 words). Base DistilBERT is weaker on medium and long reports (66.40\% accuracy in \texttt{Q2} and 67.51\% in \texttt{Q5}). \texttt{E6} is the most accurate model in every group except \texttt{Q1}, where it is within 0.58 pp of the best. In \texttt{Q5} it reaches 69.80\%, 2.29 pp above base DistilBERT. The sparse models read the whole report, which likely explains the gain on long reports.
 \end{itemize}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig14_error_diagnostics.pdf}
-\caption{Operational reliability diagnostics across \texttt{n = 4,331} hold-out reports: (a) Top-$k$ recall curve reaching 93.2\% at $k=3$ and 97.2\% at $k=5$; (b) reliability curves illustrating conservative ensemble under-confidence; (c) test accuracy stability from short (\texttt{Q1}) to extreme-length (\texttt{Q5}) reports.}
+\caption{Diagnostics on the 4,331 test reports. (a) Top-$k$ recall, which reaches 93.2\% at $k=3$ and 97.2\% at $k=5$. (b) Reliability curves showing that the ensembles are under-confident. (c) Test accuracy by report length, from short (\texttt{Q1}) to long (\texttt{Q5}) reports.}
 \label{fig:diagnostics}
 \end{figure}
 
@@ -519,20 +535,18 @@ Figure~\ref{fig:diagnostics} measures operational readiness for human-in-the-loo
 \section{Conclusions, Limitations and Future Work}
 
 \subsection{Key Findings}
-Our experimental progression from fast linear baselines to statistically verified hybrid ensembles yields four actionable conclusions:
 \begin{enumerate}
-    \item \textbf{Lexical Inductives Anchor Long-Tail Classification:} On technical safety narratives with 120.4:1 class skew, full-vocabulary TF-IDF linear margin models train in 4.5s (58.85\% Macro F1) and resist tail-class collapse far better than dense 300d LSA compression (33.1\% variance retained) or frozen generic embeddings (50.49\% Macro F1).
-    \item \textbf{Domain Pretraining and Cross-Fitting Improve Transformer Performance:} Adapting DistilBERT via Masked Language Modeling on 40k NTSB texts cuts perplexity from 13.36 to 3.26 (+1.23 pp MF1 over base weights), while 5-fold cross-fitting raises single-transformer test accuracy to 70.61\% (58.94\% MF1).
-    \item \textbf{Hybrid Ensembling Reconciles Breadth and Semantics:} Combining six diverse classical models (\texttt{E3}, 60.59\% MF1) with contextual neural probabilities yields \textbf{61.44\% Macro F1 / 70.93\% Accuracy} (\texttt{E6}, $p < 0.001$ vs \texttt{LinearSVC} and \texttt{Base DistilBERT}) and scales to \textbf{62.31\% Macro F1 / 71.78\% Accuracy} with Cross-Fit fusion (\texttt{E7*}, $\alpha=0.30$).
-    \item \textbf{Single-Label Evaluation Underestimates Physical Correctness:} Auditing official NTSB SOE chains shows 32.80\% of \texttt{E6} errors predict another true event in the accident chain, and Top-3 predictions contain the defining event in 93.21\% of investigations.
+    \item \textbf{Keyword features carry the rare classes.} With a 120.4:1 class imbalance, TF-IDF with \texttt{LinearSVC} trains in 4.5 seconds and reaches 58.85\% Macro F1. It handles small classes better than 300-dimensional LSA (33.1\% of variance kept) or general-purpose sentence embeddings (50.49\% Macro F1).
+    \item \textbf{Domain pretraining and cross-fitting improve DistilBERT.} Masked language modeling on 40,000 NTSB narratives cuts perplexity from 13.36 to 3.26 and adds 1.23 pp Macro F1. Five-fold cross-fitting raises test accuracy to 70.61\% (58.94\% Macro F1).
+    \item \textbf{Hybrid ensembles combine both strengths.} Six classical models (\texttt{E3}, 60.59\% Macro F1) plus DistilBERT probabilities reach 61.44\% Macro F1 and 70.93\% accuracy (\texttt{E6}, $p < 0.0001$ vs \texttt{LinearSVC} and base DistilBERT). With cross-fit DistilBERT at $\alpha=0.30$ (\texttt{E7*}), the results are 62.31\% Macro F1 and 71.78\% accuracy.
+    \item \textbf{Single-label scores understate the model.} In 32.80\% of \texttt{E6} errors, the prediction is another real event in the SOE chain of the accident. The top three predictions contain the defining event for 93.21\% of reports.
 \end{enumerate}
 
 \subsection{Limitations and Future Work}
-Three structural limitations define natural extensions of this work:
 \begin{itemize}
-    \item \textbf{Multi-Label SOE Sequence Formulation:} Because 75.87\% of test reports involve multi-step chains, reformulating classification from single-label defining-event prediction to multi-label or sequence-to-sequence SOE extraction would remove artificial penalties between causally linked events.
-    \item \textbf{Long-Context Neural Encoders and Hierarchical Chunking:} Replacing 512-token truncation with sliding-window attention pooling or longer-context encoders (\texttt{Longformer} / modern domain encoders) would address the 8.40\% long-narrative tail without relying solely on TF-IDF rescue.
-    \item \textbf{Post-Hoc Temperature Scaling and Active Rare-Class Merging:} Fitting scalar temperature calibration on OOF ensemble logits may reduce ECE from 15.6\%, possibly below 5\%, for automated triage routing, while merging hyper-rare semantic overlaps (e.g., \texttt{Abrupt Maneuver} into multi-event tags) would avoid degenerate minority boundaries.
+    \item \textbf{Multi-label SOE prediction:} most test reports (75.87\%) involve several events. Predicting all SOE events (multi-label or sequence-to-sequence) instead of only the defining event would stop penalizing predictions of other events in the same chain.
+    \item \textbf{Longer transformer inputs:} long-context encoders such as \texttt{Longformer} or sliding-window chunking would cover the 8.40\% of narratives longer than 512 tokens, instead of relying on TF-IDF models for them.
+    \item \textbf{Calibration and class merging:} temperature scaling on OOF ensemble outputs may reduce ECE from 15.6\%, possibly below 5\%, to support automated triage routing. Merging very small overlapping classes (for example, \texttt{Abrupt Maneuver} into multi-event tags) would avoid unstable decision boundaries for tiny classes.
 \end{itemize}
 
 % =========================================================================
@@ -540,11 +554,11 @@ Three structural limitations define natural extensions of this work:
 % =========================================================================
 \section{Data Sources and Project Links}
 
-All data schemas, taxonomy definitions and reproduction notebooks derive exclusively from the following official public aviation sources and project artifacts:
+The project uses the following public sources and project artifacts:
 \begin{itemize}
-    \item \textbf{NTSB Aviation Accident Database API (CAROL):} Raw investigation records, narratives and Sequence-of-Events annotations harvested from \url{https://api.ntsb.gov/}.
-    \item \textbf{CAST/ICAO Common Taxonomy Team (CICTT) Definitions:} Official Aviation Occurrence Category taxonomy and coding rules (\url{https://www.intlaviationstandards.org/Documents/OccurrenceCategoryDefinitions.pdf}).
-    \item \textbf{Project Source Repository:} Reproducible cleaning pipelines, 6x5 matrix scripts, DAPT/Cross-Fit notebooks, ensemble code and report artifact generator (\url{https://github.com/Solka99/AviationIncidents}).
+    \item \textbf{NTSB Aviation Accident Database API (CAROL):} raw investigation records, narratives and Sequence of Events annotations (\url{https://api.ntsb.gov/}).
+    \item \textbf{CAST/ICAO Common Taxonomy Team (CICTT) definitions:} the official Aviation Occurrence Category taxonomy and coding rules (\url{https://www.intlaviationstandards.org/Documents/OccurrenceCategoryDefinitions.pdf}).
+    \item \textbf{Project repository:} data cleaning pipelines, the $6\times5$ matrix scripts, DAPT and cross-fit notebooks, ensemble code and the report figure generator (\url{https://github.com/Solka99/AviationIncidents}).
 \end{itemize}
 
 % =========================================================================
@@ -555,12 +569,12 @@ All data schemas, taxonomy definitions and reproduction notebooks derive exclusi
 \section{Master Experimental Summary Table}
 \label{app:master}
 
-Table~\ref{tab:master} consolidates representative experiments across every stage of the project on the canonical 25-class test split (\texttt{n = 4,331}). Single-model matrix runs use 20k/30k/300d/384d/768d representations; diverse bases \texttt{B1}-\texttt{B6} and ensembles \texttt{E1}-\texttt{E7*} share exact 5-fold OOF parity.
+Table~\ref{tab:master} lists representative experiments from every stage on the 25-class test set (\texttt{n = 4,331}). Single-model runs use 20k, 30k, 300-, 384- or 768-dimensional representations. The base models \texttt{B1}--\texttt{B6} and ensembles \texttt{E1}--\texttt{E7*} use the same five-fold OOF splits.
 
 {\scriptsize
 \setlength{\tabcolsep}{4pt}
 \begin{longtable}{@{}L{2.05cm}L{4.3cm}L{3.5cm}rrr@{}}
-\caption{Consolidated experimental summary across all project stages (n = 4,331 hold-out test).}\label{tab:master} \\
+\caption{Summary of all experiments on the 4,331 test reports.}\label{tab:master} \\
 \toprule
 \textbf{Stage / Family} & \textbf{Model / Configuration} & \textbf{Features / Notes} & \textbf{OOF MF1} & \textbf{Test Acc} & \textbf{Test MF1} \\
 \midrule
@@ -612,11 +626,11 @@ Table~\ref{tab:master} consolidates representative experiments across every stag
 \section{Per-Class Test Performance Across All 25 CICTT Categories}
 \label{app:perclass}
 
-Table~\ref{tab:perclass} reports complete per-category hold-out results (\texttt{n = 4,331}) ordered by decreasing class support, comparing our Phase 1 \texttt{LinearSVC} anchor, Base DistilBERT, \texttt{E3 Classical Soft Vote} and \texttt{E6 Hybrid} across Precision, Recall and F1.
+Table~\ref{tab:perclass} gives test precision, recall and F1 for each class (\texttt{n = 4,331}), sorted by size, for the Phase 1 \texttt{LinearSVC} baseline, base DistilBERT, \texttt{E3} and \texttt{E6}.
 
 \begin{table}[htbp]
 \centering
-\caption{Complete 25-class test evaluation breakdown sorted by hold-out support (\texttt{n = 4,331}).}\label{tab:perclass}
+\caption{Per-class test results for all 25 classes, sorted by size (\texttt{n = 4,331}).}\label{tab:perclass}
 \footnotesize
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabularx}{\textwidth}{@{}Xrrrrrrr@{}}
