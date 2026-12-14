@@ -631,8 +631,8 @@ def main():
     # Case studies
     case_studies = []
     target_cases = [
-        ("Sequence Attribution", lambda t, p, seq: t == "CFIT" and p == "Unintended Flight Into IMC" and p in seq),
-        ("Sequence Attribution", lambda t, p, seq: t == "Undershoot/Overshoot" and p == "Runway Excursion" and p in seq),
+        ("SOE Chain Attribution", lambda t, p, seq: t == "CFIT" and p == "Unintended Flight Into IMC" and p in seq),
+        ("SOE Chain Attribution", lambda t, p, seq: t == "Undershoot/Overshoot" and p == "Runway Excursion" and p in seq),
         ("Phase Boundary Overlap", lambda t, p, seq: t == "Collision During Takeoff/Land" and p == "Loss Of Control (Inflight)"),
         ("Severe Minority Collapse", lambda t, p, seq: t == "Abrupt Maneuver" and p == "Loss Of Control (Inflight)"),
         ("Lexical Keyword Trap", lambda t, p, seq: t == "Abrupt Maneuver" and p == "Birdstrike"),
@@ -1411,15 +1411,15 @@ def main():
     in_soe_cnts = [p["in_soe_count"] for p in pairs]
     non_soe_cnts = [p["count"] - p["in_soe_count"] for p in pairs]
     yp2 = np.arange(len(pairs))
-    ax2.barh(yp2, in_soe_cnts, color=ORANGE, height=0.64, label="Predicted Label in NTSB Sequence of Events (Ambiguity)")
-    ax2.barh(yp2, non_soe_cnts, left=in_soe_cnts, color=NAVY, height=0.64, label="Not in Official Sequence of Events (True Error)")
+    ax2.barh(yp2, in_soe_cnts, color=ORANGE, height=0.64, label="Predicted Label in NTSB SOE Chain (Ambiguity)")
+    ax2.barh(yp2, non_soe_cnts, left=in_soe_cnts, color=NAVY, height=0.64, label="Not in Official SOE Chain (True Error)")
     for idx, p in enumerate(pairs):
         ax2.text(p["count"] + 0.8, idx, f"{p['count']} ({p['in_soe_pct']:.0f}% SOE)", va="center", fontsize=7.6, color=NAVY)
     ax2.set_yticks(yp2)
     ax2.set_yticklabels(p_lbls, fontsize=7.7)
     ax2.set_xlim(0, max(p["count"] for p in pairs) * 1.28)
     ax2.set_xlabel("Test Misclassification Count (Total Errors = 1,259)")
-    ax2.set_title("(b) Top-12 Error Pairs by NTSB Sequence-of-Events Audit")
+    ax2.set_title("(b) Top-12 Error Pairs Disaggregated by NTSB SOE Audit")
     ax2.legend(loc="upper center", bbox_to_anchor=(0.45, -0.17), ncol=1, frameon=True, facecolor="white", framealpha=0.94, fontsize=7.6)
     ax2.grid(axis="x", alpha=0.5)
     ax2.spines["top"].set_visible(False)
