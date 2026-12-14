@@ -1239,7 +1239,7 @@ def main():
     ax.set_xlim(28, 78.5)
     ax.axvline(58.85, color=ORANGE, linestyle=":", linewidth=1.1, alpha=0.8)
     ax.set_xlabel("Test Score (%)  [n = 4,331 Stratified Hold-Out]")
-    ax.set_title("Model Progression & Family Benchmark: Macro F1 (Colored by Stage) vs Test Accuracy")
+    ax.set_title("Model Progression & Family Benchmark: Macro F1 (Colored by Model Family) vs Test Accuracy")
     ax.grid(axis="x", alpha=0.5)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
