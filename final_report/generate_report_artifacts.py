@@ -732,7 +732,7 @@ def main():
     # 6. Generate 14 Unified Stage-Colored PDF Figures
     # =======================================================================
 
-    # --- Fig 01: Corpus Curation Funnel & Yearly Volume ---
+    # --- Fig 01: Data Cleaning Funnel & Yearly Volume ---
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.1), gridspec_kw={"width_ratios": [1.05, 1.15]})
     stages = [
         "1. Raw NTSB API Archive",
@@ -753,7 +753,7 @@ def main():
     ax1.set_yticklabels(stages, fontsize=8.5)
     ax1.set_xlim(0, 128000)
     ax1.set_xlabel("Records Remaining")
-    ax1.set_title("(a) NTSB Corpus Curation Funnel (99,670 -> 21,651)")
+    ax1.set_title("(a) NTSB Data Cleaning Funnel (99,670 -> 21,651)")
     ax1.grid(axis="x", alpha=0.5)
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)

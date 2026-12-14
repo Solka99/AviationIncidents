@@ -132,7 +132,7 @@ This project trains a text classifier that assigns the defining CICTT category f
     \item \textbf{Long narratives:} 8.40\% of narratives exceed about 512 WordPiece tokens, the DistilBERT input limit.
 \end{itemize}
 
-The work runs in five stages (Figure~\ref{fig:workflow}): data curation, a comparison of text representations and classifiers, transformer tuning, classical ensembles and hybrid ensembles with an error audit against the official SOE chains.
+The work runs in five stages (Figure~\ref{fig:workflow}): data cleaning, a comparison of text representations and classifiers, transformer tuning, classical ensembles and hybrid ensembles with an error audit against the official SOE chains.
 
 \begin{figure}[htbp]
 \centering
@@ -145,7 +145,7 @@ The work runs in five stages (Figure~\ref{fig:workflow}): data curation, a compa
     },
     arr/.style={->, >=Stealth, thick, color=NavyInk}
 ]
-\node[box=BaseModel] (m1) {Stage 1: Data\\Curation\\[-1pt]{\normalfont\tiny 99,670 raw $\to$ 21,651\\[-1pt]25 CICTT classes}};
+\node[box=BaseModel] (m1) {Stage 1: Data\\Cleaning\\[-1pt]{\normalfont\tiny 99,670 raw $\to$ 21,651\\[-1pt]25 CICTT classes}};
 \node[box=SingleBaseline, right=of m1] (m2) {Stage 2: Baseline\\Matrix\\[-1pt]{\normalfont\tiny $6\times5$ grid\\[-1pt]Single SVC: 58.85\%}};
 \node[box=Transformer, right=of m2] (m3) {Stage 3: Validation\\\& Transformers\\[-1pt]{\normalfont\tiny DAPT (40k) +\\[-1pt]5-fold cross-fit}};
 \node[box=ClassicalEnsemble, right=of m3] (m4) {Stage 4: Classical\\Ensembles\\[-1pt]{\normalfont\tiny 6 base models\\[-1pt]E3: 60.59\% Macro F1}};
@@ -156,7 +156,7 @@ The work runs in five stages (Figure~\ref{fig:workflow}): data curation, a compa
 \draw[arr] (m3) -- (m4);
 \draw[arr] (m4) -- (m5);
 \end{tikzpicture}
-\caption{Project pipeline by stage: data curation (steel blue), baseline comparison (orange), transformer tuning (coral), classical ensembles (teal) and hybrid ensembles with the SOE error audit (violet).}
+\caption{Project pipeline by stage: data cleaning (steel blue), baseline comparison (orange), transformer tuning (coral), classical ensembles (teal) and hybrid ensembles with the SOE error audit (violet).}
 \label{fig:workflow}
 \end{figure}
 
@@ -168,11 +168,11 @@ All stages share the same evaluation protocol:
 \end{itemize}
 
 % =========================================================================
-% Section 2: Data Acquisition, Curation & EDA
+% Section 2: Data Acquisition, Cleaning & EDA
 % =========================================================================
-\section{Data Acquisition, Curation and Exploratory Analysis}
+\section{Data Acquisition, Cleaning and Exploratory Analysis}
 
-\subsection{NTSB Archive and Leakage-Free Curation}
+\subsection{NTSB Archive and Leakage-Free Cleaning}
 Raw case records come from the NTSB Aviation Accident API (\texttt{data/ntsb\_cases.json}, a 1.4 GB JSON array covering 2008--2026). Four filtering steps reduce the archive to the final benchmark (Table~\ref{tab:funnel} and Figure~\ref{fig:funnel-timeline}(a)):
 \begin{enumerate}
     \item Drop 16,475 records with no narrative.
@@ -188,7 +188,7 @@ Raw case records come from the NTSB Aviation Accident API (\texttt{data/ntsb\_ca
 \small
 \begin{tabularx}{\textwidth}{@{}lrrrX@{}}
 \toprule
-\textbf{Curation Stage} & \textbf{Records} & \textbf{Removed} & \textbf{Retained (\%)} & \textbf{Filtering Criterion} \\
+\textbf{Cleaning Step} & \textbf{Records} & \textbf{Removed} & \textbf{Retained (\%)} & \textbf{Filtering Criterion} \\
 \midrule
 1. Raw NTSB API Archive & 99,670 & n/a & 100.0\% & Complete downloaded JSON event dump (2008-2026) \\
 2. Non-Empty Narrative & 83,195 & 16,475 & 83.5\% & Non-null \texttt{analysisNarrative} field present \\
