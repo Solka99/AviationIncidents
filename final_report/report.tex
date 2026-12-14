@@ -121,9 +121,18 @@ suggestion tool for investigators.
 % =========================================================================
 \section{Introduction and Problem Formulation}
 
-Aviation safety databases rely on standardized taxonomies so analysts can detect recurring precursors across jurisdictions and decades of accident reports. The CAST/ICAO Common Taxonomy Team (CICTT) Occurrence Categories schema defines mutually standardized event labels assigned to the Sequence of Events (SOE) in each investigation, with one primary \textit{defining event} summarizing the accident's core outcome. In legacy and incoming NTSB records, however, manually mapping long technical narratives into a specific CICTT category is labor-intensive and prone to borderline attribution differences whenever multiple failures unfold sequentially (e.g., fuel starvation followed by powerplant failure, forced landing, and ground loss of control).
+Aviation safety analysts use standardized taxonomies to find recurring accident causes across countries and decades of reports. The CAST/ICAO Common Taxonomy Team (CICTT) occurrence categories label each event in an investigation's Sequence of Events (SOE). One of these events is the \textit{defining event}, which summarizes the core outcome of the accident.
 
-Our objective is to learn a calibrated text classifier mapping each report's analytical narrative (\texttt{analysis\allowbreak Narrative}) to its defining CICTT category under realistic operational constraints: severe long-tail label skew (120.4:1), heavy multi-event narratives (75.87\% of test cases carry more than one CICTT event in their official chain), and occasional narrative truncation beyond 512 WordPiece tokens. Rather than trusting a single model family, we follow a staged comparative engineering workflow illustrated in Figure~\ref{fig:workflow}.
+Assigning the defining event by hand is slow. NTSB narratives are long and technical, and when several failures follow one another, analysts can disagree on which one defines the accident. For example, fuel starvation can lead to a powerplant failure, a forced landing, and a loss of control on the ground.
+
+This project trains a text classifier that assigns the defining CICTT category from each report's analysis narrative (\texttt{analysis\allowbreak Narrative}). Three properties of the data make the task hard:
+\begin{itemize}
+    \item \textbf{Class imbalance:} the largest class has 120.4 times as many reports as the smallest.
+    \item \textbf{Multi-event accidents:} 75.87\% of test reports have more than one CICTT event in their official SOE chain.
+    \item \textbf{Long narratives:} 8.40\% of narratives exceed about 512 WordPiece tokens, the DistilBERT input limit.
+\end{itemize}
+
+The work runs in five stages (Figure~\ref{fig:workflow}): data curation, a comparison of text representations and classifiers, transformer tuning, classical ensembles, and hybrid ensembles with an error audit against the official SOE chains.
 
 \begin{figure}[htbp]
 \centering
@@ -136,26 +145,26 @@ Our objective is to learn a calibrated text classifier mapping each report's ana
     },
     arr/.style={->, >=Stealth, thick, color=NavyInk}
 ]
-\node[box=BaseModel] (m1) {M1: Data\\Curation\\[-1pt]{\normalfont\tiny 99,670 raw -> 21,651\\[-1pt]25 canonical CICTT}};
-\node[box=SingleBaseline, right=of m1] (m2) {M2: Feature\\Matrix\\[-1pt]{\normalfont\tiny 6x5 Grid + Chi-Sq\\[-1pt]Single SVC: 58.85\%}};
-\node[box=Transformer, right=of m2] (m3) {M3: Validation\\\& Neural Tuning\\[-1pt]{\normalfont\tiny DAPT (40k) +\\[-1pt]5-Fold Cross-Fit}};
-\node[box=ClassicalEnsemble, right=of m3] (m4) {M4: Classical\\Ensemble (E1-E5)\\[-1pt]{\normalfont\tiny 6 Diverse Bases\\[-1pt]E3: 60.59\% MF1}};
-\node[box=HybridEnsemble, right=of m4] (m5) {M5: Hybrid \&\\SOE Audit\\[-1pt]{\normalfont\tiny E6: 61.44\% MF1\\[-1pt]E7*: 62.31\% MF1}};
+\node[box=BaseModel] (m1) {Stage 1: Data\\Curation\\[-1pt]{\normalfont\tiny 99,670 raw $\to$ 21,651\\[-1pt]25 CICTT classes}};
+\node[box=SingleBaseline, right=of m1] (m2) {Stage 2: Baseline\\Matrix\\[-1pt]{\normalfont\tiny $6\times5$ grid\\[-1pt]Single SVC: 58.85\%}};
+\node[box=Transformer, right=of m2] (m3) {Stage 3: Validation\\\& Transformers\\[-1pt]{\normalfont\tiny DAPT (40k) +\\[-1pt]5-fold cross-fit}};
+\node[box=ClassicalEnsemble, right=of m3] (m4) {Stage 4: Classical\\Ensembles\\[-1pt]{\normalfont\tiny 6 base models\\[-1pt]E3: 60.59\% Macro F1}};
+\node[box=HybridEnsemble, right=of m4] (m5) {Stage 5: Hybrid \&\\SOE Audit\\[-1pt]{\normalfont\tiny E6: 61.44\% Macro F1\\[-1pt]E7*: 62.31\% Macro F1}};
 
 \draw[arr] (m1) -- (m2);
 \draw[arr] (m2) -- (m3);
 \draw[arr] (m3) -- (m4);
 \draw[arr] (m4) -- (m5);
 \end{tikzpicture}
-\caption{End-to-end research pipeline color-coded by modeling stage: corpus curation (steel blue), sparse/dense baseline sweep (orange), neural transformer adaptation (coral), classical multi-view ensembling (teal), and hybrid fusion plus official SOE error attribution (violet).}
+\caption{Project pipeline by stage: data curation (steel blue), baseline comparison (orange), transformer tuning (coral), classical ensembles (teal), and hybrid ensembles with the SOE error audit (violet).}
 \label{fig:workflow}
 \end{figure}
 
-Three design decisions anchor our evaluation protocol across every stage:
+All stages share the same evaluation protocol:
 \begin{itemize}
-    \item \textbf{Dual Optimization Objective (Macro F1 + Accuracy):} Because the top four categories account for 65.2\% of all reports while rare categories contain only 33-98 examples, overall accuracy alone masks minority failure. We track \textbf{Macro F1} as our primary model-selection criterion alongside Accuracy and Weighted F1.
-    \item \textbf{Strict Target Refinement (26 to 25 Classes):} Preliminary exploration surfaced 1,212 rows labeled \texttt{Unknown/Other}. Rather than training models to memorize ambiguous catch-all labels, we transparently exclude \texttt{Unknown/Other} from canonical supervised benchmarking, fixing a uniform 25-class, 21,651-row benchmark evaluated on a fixed stratified 80/20 split (17,320 train / 4,331 test, \texttt{random\_state=42}).
-    \item \textbf{Paired Statistical Verification:} Beyond point metrics, we compute exact two-sided McNemar binomial tests and 1,000-resample paired bootstrap 95\% confidence intervals on all key pairwise progressions so improvements are statistically grounded rather than noisy split artifacts.
+    \item \textbf{Metrics:} The four largest classes hold 65.2\% of reports, while the rarest have only 33--98 examples, so accuracy alone hides failures on rare classes. Macro F1 is the main model-selection metric. Accuracy and weighted F1 are reported alongside it.
+    \item \textbf{Classes:} The 1,212 reports labeled \texttt{Unknown/Other} are excluded because a catch-all label describes no specific event. Nine classes with fewer than 30 reports (152 reports in total) are also dropped. The remaining 21,651 reports in 25 classes are split once into stratified training and test sets (17,320 and 4,331 reports, \texttt{random\_state=42}).
+    \item \textbf{Significance tests:} Each key model comparison uses an exact two-sided McNemar test and a paired bootstrap 95\% confidence interval with 1,000 resamples. These tests separate real improvements from noise in a single split.
 \end{itemize}
 
 % =========================================================================
