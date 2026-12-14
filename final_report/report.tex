@@ -121,18 +121,18 @@ suggestion tool for investigators.
 % =========================================================================
 \section{Introduction and Problem Formulation}
 
-Aviation safety analysts use standardized taxonomies to find recurring accident causes across countries and decades of reports. The CAST/ICAO Common Taxonomy Team (CICTT) occurrence categories label each event in an investigation's Sequence of Events (SOE). One of these events is the \textit{defining event}, which summarizes the core outcome of the accident.
+Aviation safety analysts use standardized taxonomies to find recurring accident causes across countries and decades of reports. The CAST/ICAO Common Taxonomy Team (CICTT) occurrence categories label each event in an investigation's sequence of events. One of these events is the \textit{defining event}, which summarizes the core outcome of the accident.
 
 Assigning the defining event by hand is slow. NTSB narratives are long and technical, and when several failures follow one another, analysts can disagree on which one defines the accident. For example, fuel starvation can lead to a powerplant failure, a forced landing and a loss of control on the ground.
 
 This project trains a text classifier that assigns the defining CICTT category from each report's analysis narrative (\texttt{analysis\allowbreak Narrative}). Three properties of the data make the task hard:
 \begin{itemize}
     \item \textbf{Class imbalance:} the largest class has 120.4 times as many reports as the smallest.
-    \item \textbf{Multi-event accidents:} 75.87\% of test reports have more than one CICTT event in their official SOE chain.
+    \item \textbf{Multi-event accidents:} 75.87\% of test reports have more than one CICTT event in their official sequence of events.
     \item \textbf{Long narratives:} 8.40\% of narratives exceed about 512 WordPiece tokens, the DistilBERT input limit.
 \end{itemize}
 
-The work runs in five stages (Figure~\ref{fig:workflow}): data curation, a comparison of text representations and classifiers, transformer tuning, classical ensembles and hybrid ensembles with an error audit against the official SOE chains.
+The work runs in five stages (Figure~\ref{fig:workflow}): data curation, a comparison of text representations and classifiers, transformer tuning, classical ensembles and hybrid ensembles with an error audit against the official sequences of events.
 
 \begin{figure}[htbp]
 \centering
@@ -149,14 +149,14 @@ The work runs in five stages (Figure~\ref{fig:workflow}): data curation, a compa
 \node[box=SingleBaseline, right=of m1] (m2) {Stage 2: Baseline\\Matrix\\[-1pt]{\normalfont\tiny $6\times5$ grid\\[-1pt]Single SVC: 58.85\%}};
 \node[box=Transformer, right=of m2] (m3) {Stage 3: Validation\\\& Transformers\\[-1pt]{\normalfont\tiny DAPT (40k) +\\[-1pt]5-fold cross-fit}};
 \node[box=ClassicalEnsemble, right=of m3] (m4) {Stage 4: Classical\\Ensembles\\[-1pt]{\normalfont\tiny 6 base models\\[-1pt]E3: 60.59\% Macro F1}};
-\node[box=HybridEnsemble, right=of m4] (m5) {Stage 5: Hybrid \&\\SOE Audit\\[-1pt]{\normalfont\tiny E6: 61.44\% Macro F1\\[-1pt]E7*: 62.31\% Macro F1}};
+\node[box=HybridEnsemble, right=of m4] (m5) {Stage 5: Hybrid \&\\Event Audit\\[-1pt]{\normalfont\tiny E6: 61.44\% Macro F1\\[-1pt]E7*: 62.31\% Macro F1}};
 
 \draw[arr] (m1) -- (m2);
 \draw[arr] (m2) -- (m3);
 \draw[arr] (m3) -- (m4);
 \draw[arr] (m4) -- (m5);
 \end{tikzpicture}
-\caption{Project pipeline by stage: data curation (steel blue), baseline comparison (orange), transformer tuning (coral), classical ensembles (teal) and hybrid ensembles with the SOE error audit (violet).}
+\caption{Project pipeline by stage: data curation (steel blue), baseline comparison (orange), transformer tuning (coral), classical ensembles (teal) and hybrid ensembles with the sequence-of-events error audit (violet).}
 \label{fig:workflow}
 \end{figure}
 
@@ -456,7 +456,7 @@ Averaging six classical models raises accuracy by 2.49 pp over a single \texttt{
 % =========================================================================
 % Section 6: Error Analysis, NTSB SOE Audit & Operational Diagnostics
 % =========================================================================
-\section{Error Analysis, NTSB SOE Audit and Diagnostics}
+\section{Error Analysis, Sequence-of-Events Audit and Diagnostics}
 
 \subsection{Per-Class Performance}
 Figure~\ref{fig:per-class-f1} shows test F1 for all 25 classes, from the largest ($n=794$) to the smallest ($n=7$). Appendix~\ref{app:perclass} lists the full metrics. \texttt{E6} scores highest on large classes and on hazards with distinctive vocabulary: \textit{Birdstrike} (91.6\% F1), \textit{Turbulence} (88.2\%), \textit{Wildlife (Non-Bird)} (85.0\%), \textit{Fire} (83.3\%), \textit{Powerplant Failure} (81.9\%), \textit{Fuel} (77.6\%) and \textit{Loss of Control (Ground)} (77.4\%). Compared with base DistilBERT, \texttt{E6} gains most on small classes: \textit{Medical Event} (+19.4 pp), \textit{Loss of Lift} (+15.4 pp), \textit{Icing} (+11.4 pp), \textit{Unintended IMC} (+9.4 pp) and \textit{Ground Handling} (+8.4 pp). These classes have only 30--165 training examples each and likely benefit from the keyword features of the sparse models.
@@ -475,7 +475,7 @@ Among the eight largest classes, \texttt{E6} has higher recall than \texttt{Line
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig12_top8_delta_and_confusion_pairs.pdf}
-\caption{Error structure. (a) Change in the confusion matrix of the eight largest classes from \texttt{LinearSVC} to \texttt{E6}. Recall rises on the diagonal. (b) The 12 most frequent misclassifications, split by whether the predicted label appears in the official NTSB SOE chain.}
+\caption{Error structure. (a) Change in the confusion matrix of the eight largest classes from \texttt{LinearSVC} to \texttt{E6}. Recall rises on the diagonal. (b) The 12 most frequent misclassifications, split by whether the predicted label appears in the official NTSB sequence of events.}
 \label{fig:top8-soe}
 \end{figure}
 
@@ -487,26 +487,26 @@ Among the eight largest classes, \texttt{E6} has higher recall than \texttt{Line
 \end{figure}
 
 \subsection{Audit Against the NTSB Sequence of Events}
-Single-label scoring has a built-in limit. Of the 4,331 test accidents, 3,286 (75.87\%) have more than one CICTT event in their official NTSB SOE chain, but only the defining event (\texttt{isDefiningEvent = True}) counts as correct. An audit of all 1,259 \texttt{E6} errors against the SOE chains shows two things:
+Single-label scoring has a built-in limit. Of the 4,331 test accidents, 3,286 (75.87\%) have more than one CICTT event in their official NTSB sequence of events, but only the defining event (\texttt{isDefiningEvent = True}) counts as correct. An audit of all 1,259 \texttt{E6} errors against the sequences of events shows two things:
 \begin{itemize}
-    \item In 413 errors (32.80\%), the predicted category is another event in the SOE chain of the same accident. Among errors on multi-event accidents, the share is 41.72\% (413 of 990). An earlier manual audit of 90 \texttt{LinearSVC} errors found 30.0\%.
+    \item In 413 errors (32.80\%), the predicted category is another event in the sequence of events of the same accident. Among errors on multi-event accidents, the share is 41.72\% (413 of 990). An earlier manual audit of 90 \texttt{LinearSVC} errors found 30.0\%.
     \item The share differs by confusion pair (Figure~\ref{fig:top8-soe}(b)). It is 76.0\% for \textit{LOC-Inflight} $\to$ \textit{Powerplant Fail}, where engine trouble led to the loss of control, 67.3\% for \textit{LOC-Ground} $\to$ \textit{Abnormal Runway} and 60.0\% for \textit{LOC-Inflight} $\to$ \textit{Abnormal Runway}. For \textit{Collision Takeoff/Land} $\to$ \textit{LOC-Inflight} it is only 7.1\%. These errors come from unclear boundaries between flight phases, not from multi-event accidents.
 \end{itemize}
 
-Table~\ref{tab:case-studies} shows five test errors that cover four error types: SOE chain attribution, flight-phase overlap, small-class failure and keyword attraction.
+Table~\ref{tab:case-studies} shows five test errors that cover four error types: sequence-of-events attribution, flight-phase overlap, small-class failure and keyword attraction.
 
 \begin{table}[htbp]
 \centering
-\caption{Example \texttt{E6} test errors compared with the official NTSB SOE chains.}
+\caption{Example \texttt{E6} test errors compared with the official NTSB sequences of events.}
 \label{tab:case-studies}
 \scriptsize
 \setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\textwidth}{@{}L{1.85cm}lL{2.85cm}L{3.25cm}X@{}}
 \toprule
-\textbf{Error Type} & \textbf{NTSB ID} & \textbf{True / Pred (Conf.)} & \textbf{Official NTSB SOE Chain} & \textbf{Narrative Evidence} \\
+\textbf{Error Type} & \textbf{NTSB ID} & \textbf{True / Pred (Conf.)} & \textbf{Official NTSB Sequence of Events} & \textbf{Narrative Evidence} \\
 \midrule
-SOE Chain Attribution & \texttt{ERA11LA424} & True: CFIT \newline Pred: Unint. IMC (69.7\%) & Other $\to$ Unintended IMC $\to$ CFIT [DEF] & Non-instrument pilot entered IMC on aerial application flight and impacted terrain. \\
-SOE Chain Attribution & \texttt{ERA11LA421} & True: Undershoot/Ov. \newline Pred: Runway Exc. (54.6\%) & Non-Pwr Fail $\to$ Undershoot/Ov. [DEF] $\to$ Runway Exc. & Electrical failure rendered flaps inoperable; airplane landed long and overran into guardrail. \\
+Sequence Attribution & \texttt{ERA11LA424} & True: CFIT \newline Pred: Unint. IMC (69.7\%) & Other $\to$ Unintended IMC $\to$ CFIT [DEF] & Non-instrument pilot entered IMC on aerial application flight and impacted terrain. \\
+Sequence Attribution & \texttt{ERA11LA421} & True: Undershoot/Ov. \newline Pred: Runway Exc. (54.6\%) & Non-Pwr Fail $\to$ Undershoot/Ov. [DEF] $\to$ Runway Exc. & Electrical failure rendered flaps inoperable; airplane landed long and overran into guardrail. \\
 Phase Boundary Overlap & \texttt{GAA17CA390} & True: Coll. T/O-Land \newline Pred: LOC-Inflight (34.6\%) & Other $\to$ Collision Takeoff/Land [DEF] & Helicopter hover-taxi pedal turn near ramp lines; low model confidence (34.6\%). \\
 Minority Collapse & \texttt{CEN14FA339} & True: Abrupt Maneuv. \newline Pred: LOC-Inflight (70.9\%) & LOC-Inflight $\to$ Abrupt Maneuver [DEF] & Hard left bank shortly after instructional departure dominates minority class phrasing. \\
 Lexical Keyword Trap & \texttt{WPR24LA305} & True: Abrupt Maneuv. \newline Pred: Birdstrike (47.5\%) & Birdstrike $\to$ Abrupt Maneuver [DEF] & Encounter with flock of 20 birds triggers high-TF-IDF birdstrike prior over evasive maneuver. \\
@@ -539,12 +539,12 @@ Figure~\ref{fig:diagnostics} shows how the model would work as a support tool fo
     \item \textbf{Keyword features carry the rare classes.} With a 120.4:1 class imbalance, TF-IDF with \texttt{LinearSVC} trains in 4.5 seconds and reaches 58.85\% Macro F1. It handles small classes better than 300-dimensional LSA (33.1\% of variance kept) or general-purpose sentence embeddings (50.49\% Macro F1).
     \item \textbf{Domain pretraining and cross-fitting improve DistilBERT.} Masked language modeling on 40,000 NTSB narratives cuts perplexity from 13.36 to 3.26 and adds 1.23 pp Macro F1. Five-fold cross-fitting raises test accuracy to 70.61\% (58.94\% Macro F1).
     \item \textbf{Hybrid ensembles combine both strengths.} Six classical models (\texttt{E3}, 60.59\% Macro F1) plus DistilBERT probabilities reach 61.44\% Macro F1 and 70.93\% accuracy (\texttt{E6}, $p < 0.0001$ vs \texttt{LinearSVC} and base DistilBERT). With cross-fit DistilBERT at $\alpha=0.30$ (\texttt{E7*}), the results are 62.31\% Macro F1 and 71.78\% accuracy.
-    \item \textbf{Single-label scores understate the model.} In 32.80\% of \texttt{E6} errors, the prediction is another real event in the SOE chain of the accident. The top three predictions contain the defining event for 93.21\% of reports.
+    \item \textbf{Single-label scores understate the model.} In 32.80\% of \texttt{E6} errors, the prediction is another real event in the sequence of events of the accident. The top three predictions contain the defining event for 93.21\% of reports.
 \end{enumerate}
 
 \subsection{Limitations and Future Work}
 \begin{itemize}
-    \item \textbf{Multi-label SOE prediction:} most test reports (75.87\%) involve several events. Predicting all SOE events (multi-label or sequence-to-sequence) instead of only the defining event would stop penalizing predictions of other events in the same chain.
+    \item \textbf{Multi-label sequence-of-events prediction:} most test reports (75.87\%) involve several events. Predicting all events in the sequence (multi-label or sequence-to-sequence) instead of only the defining event would stop penalizing predictions of other events in the same chain.
     \item \textbf{Longer transformer inputs:} long-context encoders such as \texttt{Longformer} or sliding-window chunking would cover the 8.40\% of narratives longer than 512 tokens, instead of relying on TF-IDF models for them.
     \item \textbf{Calibration and class merging:} temperature scaling on OOF ensemble outputs may reduce ECE from 15.6\%, possibly below 5\%, to support automated triage routing. Merging very small overlapping classes (for example, \texttt{Abrupt Maneuver} into multi-event tags) would avoid unstable decision boundaries for tiny classes.
 \end{itemize}
@@ -556,7 +556,7 @@ Figure~\ref{fig:diagnostics} shows how the model would work as a support tool fo
 
 The project uses the following public sources and project artifacts:
 \begin{itemize}
-    \item \textbf{NTSB Aviation Accident Database API (CAROL):} raw investigation records, narratives and Sequence of Events annotations (\url{https://api.ntsb.gov/}).
+    \item \textbf{NTSB Aviation Accident Database API (CAROL):} raw investigation records, narratives and sequence-of-events annotations (\url{https://api.ntsb.gov/}).
     \item \textbf{CAST/ICAO Common Taxonomy Team (CICTT) definitions:} the official Aviation Occurrence Category taxonomy and coding rules (\url{https://www.intlaviationstandards.org/Documents/OccurrenceCategoryDefinitions.pdf}).
     \item \textbf{Project repository:} data cleaning pipelines, the $6\times5$ matrix scripts, DAPT and cross-fit notebooks, ensemble code and the report figure generator (\url{https://github.com/Solka99/AviationIncidents}).
 \end{itemize}
