@@ -132,35 +132,9 @@ This project trains a text classifier that assigns the defining CICTT category f
     \item \textbf{Long narratives:} 8.40\% of narratives exceed about 512 WordPiece tokens, the DistilBERT input limit.
 \end{itemize}
 
-The work runs in five stages (Figure~\ref{fig:workflow}): data curation, a comparison of text representations and classifiers, transformer tuning, classical ensembles and hybrid ensembles with an error audit against the official SOE chains.
+The report covers five parts of the work: data cleaning (Section~\ref{sec:data}), a comparison of text representations and classifiers (Section~\ref{sec:matrix}), transformer tuning and validation (Section~\ref{sec:transformers}), classical and hybrid ensembles (Section~\ref{sec:ensembles}) and an error analysis against the official SOE chains (Section~\ref{sec:errors}).
 
-\begin{figure}[htbp]
-\centering
-\begin{tikzpicture}[
-    node distance=0.35cm and 0.24cm,
-    box/.style={
-        rectangle, rounded corners=3pt, draw=#1, fill=#1!12,
-        text width=2.76cm, minimum height=1.32cm, align=center,
-        font=\scriptsize\bfseries, line width=0.9pt
-    },
-    arr/.style={->, >=Stealth, thick, color=NavyInk}
-]
-\node[box=BaseModel] (m1) {Stage 1: Data\\Curation\\[-1pt]{\normalfont\tiny 99,670 raw $\to$ 21,651\\[-1pt]25 CICTT classes}};
-\node[box=SingleBaseline, right=of m1] (m2) {Stage 2: Baseline\\Matrix\\[-1pt]{\normalfont\tiny $6\times5$ grid\\[-1pt]Single SVC: 58.85\%}};
-\node[box=Transformer, right=of m2] (m3) {Stage 3: Validation\\\& Transformers\\[-1pt]{\normalfont\tiny DAPT (40k) +\\[-1pt]5-fold cross-fit}};
-\node[box=ClassicalEnsemble, right=of m3] (m4) {Stage 4: Classical\\Ensembles\\[-1pt]{\normalfont\tiny 6 base models\\[-1pt]E3: 60.59\% Macro F1}};
-\node[box=HybridEnsemble, right=of m4] (m5) {Stage 5: Hybrid \&\\SOE Audit\\[-1pt]{\normalfont\tiny E6: 61.44\% Macro F1\\[-1pt]E7*: 62.31\% Macro F1}};
-
-\draw[arr] (m1) -- (m2);
-\draw[arr] (m2) -- (m3);
-\draw[arr] (m3) -- (m4);
-\draw[arr] (m4) -- (m5);
-\end{tikzpicture}
-\caption{Project pipeline by stage: data curation (steel blue), baseline comparison (orange), transformer tuning (coral), classical ensembles (teal) and hybrid ensembles with the SOE error audit (violet).}
-\label{fig:workflow}
-\end{figure}
-
-All stages share the same evaluation protocol:
+All experiments use the same evaluation protocol:
 \begin{itemize}
     \item \textbf{Metrics:} The four largest classes hold 65.2\% of reports, while the rarest have only 33--98 examples, so accuracy alone hides failures on rare classes. Macro F1 is the main model-selection metric. Accuracy and weighted F1 are reported alongside it.
     \item \textbf{Classes:} The 1,212 reports labeled \texttt{Unknown/Other} are excluded because a catch-all label describes no specific event. Nine classes with fewer than 30 reports (152 reports in total) are also dropped. The remaining 21,651 reports in 25 classes are split once into stratified training and test sets (17,320 and 4,331 reports, \texttt{random\_state=42}).
@@ -168,11 +142,12 @@ All stages share the same evaluation protocol:
 \end{itemize}
 
 % =========================================================================
-% Section 2: Data Acquisition, Curation & EDA
+% Section 2: Data Acquisition, Cleaning & EDA
 % =========================================================================
-\section{Data Acquisition, Curation and Exploratory Analysis}
+\section{Data Acquisition, Cleaning and Exploratory Analysis}
+\label{sec:data}
 
-\subsection{NTSB Archive and Leakage-Free Curation}
+\subsection{NTSB Archive and Leakage-Free Cleaning}
 Raw case records come from the NTSB Aviation Accident API (\texttt{data/ntsb\_cases.json}, a 1.4 GB JSON array covering 2008--2026). Four filtering steps reduce the archive to the final benchmark (Table~\ref{tab:funnel} and Figure~\ref{fig:funnel-timeline}(a)):
 \begin{enumerate}
     \item Drop 16,475 records with no narrative.
@@ -188,7 +163,7 @@ Raw case records come from the NTSB Aviation Accident API (\texttt{data/ntsb\_ca
 \small
 \begin{tabularx}{\textwidth}{@{}lrrrX@{}}
 \toprule
-\textbf{Curation Stage} & \textbf{Records} & \textbf{Removed} & \textbf{Retained (\%)} & \textbf{Filtering Criterion} \\
+\textbf{Cleaning Step} & \textbf{Records} & \textbf{Removed} & \textbf{Retained (\%)} & \textbf{Filtering Criterion} \\
 \midrule
 1. Raw NTSB API Archive & 99,670 & n/a & 100.0\% & Complete downloaded JSON event dump (2008-2026) \\
 2. Non-Empty Narrative & 83,195 & 16,475 & 83.5\% & Non-null \texttt{analysisNarrative} field present \\
@@ -236,14 +211,18 @@ Two properties of the data shape the model design (Figure~\ref{fig:eda-imbalance
 \label{fig:eda-imbalance-length}
 \end{figure}
 
-\begin{takeawaybox}[BaseModel]{Intermediate Takeaway (Section 2)}
-The 120.4:1 class imbalance makes Macro F1 the main metric. \texttt{analysisNarrative} is the most complete field (90.9\%) and has the least boilerplate. Because 8.40\% of narratives exceed the 512-token limit, a transformer alone cannot read every report in full.
-\end{takeawaybox}
+\subsubsection*{\color{NavyInk}Key points}
+\begin{itemize}[label={\color{BaseModel}\textbullet}]
+    \item The 120.4:1 class imbalance makes Macro F1 the main metric.
+    \item \texttt{analysisNarrative} is the most complete field (90.9\%) and has the least boilerplate.
+    \item Because 8.40\% of narratives exceed the 512-token limit, a transformer alone cannot read every report in full.
+\end{itemize}
 
 % =========================================================================
 % Section 3: Feature Engineering & 6x5 Benchmark Matrix
 % =========================================================================
 \section{Feature Engineering and the \texorpdfstring{$6\times5$}{6x5} Benchmark Matrix}
+\label{sec:matrix}
 
 \subsection{Lexical Features vs Dense Compression}
 On the 17,320 training narratives, single domain terms separate several classes well (Figure~\ref{fig:chi2-lsa}(a)). The highest chi-square scores belong to \texttt{"deer"} ($\chi^2 = 3{,}362.9$, \textit{Wildlife Encounter (non-bird)}), \texttt{"bird"} (2,446.1), \texttt{"flight attendant"} (1,686.0, \textit{Cabin Safety}), \texttt{"turbulence"} (1,270.3) and \texttt{"fuel tank"} (621.9). Dense compression loses much of this signal (Figure~\ref{fig:chi2-lsa}(b)). Latent semantic analysis (LSA) with 300 TruncatedSVD components (\texttt{R4}) keeps only 33.09\% of the TF-IDF variance (14.4\% at 50 dimensions and 24.2\% at 150). The lost variance includes rare keywords that identify specific classes.
@@ -302,6 +281,7 @@ The matrix shows three results (Figure~\ref{fig:matrix-pareto}):
 % Section 4: Validation Regimes & Transformer Adaptation
 % =========================================================================
 \section{Validation Stability and Transformer Modeling}
+\label{sec:transformers}
 
 Before building ensembles, the baseline is checked for three risks: sensitivity to the test split, vocabulary drift over time and the limits of general-domain pretraining. Figure~\ref{fig:val-transformers}(a) summarizes the six configurations.
 
@@ -336,6 +316,7 @@ All classical models use \texttt{scikit-learn} with \texttt{random\_state=42}. T
 % Section 5: Ensembling, Hybrid Fusion & Statistical Verification
 % =========================================================================
 \section{Ensembling, Hybrid Fusion and Statistical Verification}
+\label{sec:ensembles}
 
 \subsection{Six Diverse Classical Base Models}
 Six classical base models (\texttt{B1}--\texttt{B6}, Table~\ref{tab:bases}) use different features and learning methods, so they make different errors. All of them are trained with the same five-fold stratified OOF protocol on the 17,320 training reports, with no transformer input. Their OOF predictions overlap only in part (Figure~\ref{fig:oof-diversity}). Pairwise agreement ranges from 64.2\% to 88.6\%. \texttt{B2} (balanced word logistic regression) corrects 27.3--28.6\% of the errors made by \texttt{B1} and \texttt{B3}. \texttt{B6} (Complement Naive Bayes) and the linear models correct 31.8--40.1\% of each other's errors.
@@ -449,14 +430,18 @@ E7* ($\alpha=0.30$) vs E6 & +126 & -89 & +37 & $0.0139$ & +0.85 (+0.23, +1.50) &
 
 \texttt{E6} improves significantly on both single models ($p < 0.0001$). Its confidence intervals exclude zero for accuracy (+3.32 pp vs \texttt{LinearSVC} and +2.66 pp vs base DistilBERT) and for Macro F1 (+2.59 pp and +4.05 pp). \texttt{E3} improves accuracy over \texttt{LinearSVC} significantly (+2.49 pp, $p < 0.0001$), but the confidence interval for its Macro F1 gain (+1.74 pp) includes zero. Adding base DistilBERT to \texttt{E3} (\texttt{E6} vs \texttt{E3}) corrects 36 more reports than it newly misclassifies, which is not significant ($p = 0.055$). Switching to cross-fit DistilBERT at $\alpha = 0.30$ (\texttt{E7*} vs \texttt{E6}) adds 37 more ($p = 0.014$).
 
-\begin{takeawaybox}[ClassicalEnsemble]{Intermediate Takeaway (Section 5)}
-Averaging six classical models raises accuracy by 2.49 pp over a single \texttt{LinearSVC} ($p < 0.0001$). Adding DistilBERT (\texttt{E6}) raises Macro F1 by 4.05 pp over DistilBERT alone ($p < 0.0001$). A cross-fit transformer with a tuned weight (\texttt{E7*}) reaches 62.31\% Macro F1.
-\end{takeawaybox}
+\subsubsection*{\color{NavyInk}Key points}
+\begin{itemize}[label={\color{BaseModel}\textbullet}]
+    \item Averaging six classical models raises accuracy by 2.49 pp over a single \texttt{LinearSVC} ($p < 0.0001$).
+    \item Adding DistilBERT (\texttt{E6}) raises Macro F1 by 4.05 pp over DistilBERT alone ($p < 0.0001$).
+    \item A cross-fit transformer with a tuned weight (\texttt{E7*}) reaches 62.31\% Macro F1.
+\end{itemize}
 
 % =========================================================================
 % Section 6: Error Analysis, NTSB SOE Audit & Operational Diagnostics
 % =========================================================================
 \section{Error Analysis, NTSB SOE Audit and Diagnostics}
+\label{sec:errors}
 
 \subsection{Per-Class Performance}
 Figure~\ref{fig:per-class-f1} shows test F1 for all 25 classes, from the largest ($n=794$) to the smallest ($n=7$). Appendix~\ref{app:perclass} lists the full metrics. \texttt{E6} scores highest on large classes and on hazards with distinctive vocabulary: \textit{Birdstrike} (91.6\% F1), \textit{Turbulence} (88.2\%), \textit{Wildlife (Non-Bird)} (85.0\%), \textit{Fire} (83.3\%), \textit{Powerplant Failure} (81.9\%), \textit{Fuel} (77.6\%) and \textit{Loss of Control (Ground)} (77.4\%). Compared with base DistilBERT, \texttt{E6} gains most on small classes: \textit{Medical Event} (+19.4 pp), \textit{Loss of Lift} (+15.4 pp), \textit{Icing} (+11.4 pp), \textit{Unintended IMC} (+9.4 pp) and \textit{Ground Handling} (+8.4 pp). These classes have only 30--165 training examples each and likely benefit from the keyword features of the sparse models.
@@ -569,18 +554,18 @@ The project uses the following public sources and project artifacts:
 \section{Master Experimental Summary Table}
 \label{app:master}
 
-Table~\ref{tab:master} lists representative experiments from every stage on the 25-class test set (\texttt{n = 4,331}). Single-model runs use 20k, 30k, 300-, 384- or 768-dimensional representations. The base models \texttt{B1}--\texttt{B6} and ensembles \texttt{E1}--\texttt{E7*} use the same five-fold OOF splits.
+Table~\ref{tab:master} lists representative experiments from every part of the work on the 25-class test set (\texttt{n = 4,331}). Single-model runs use 20k, 30k, 300-, 384- or 768-dimensional representations. The base models \texttt{B1}--\texttt{B6} and ensembles \texttt{E1}--\texttt{E7*} use the same five-fold OOF splits.
 
 {\scriptsize
 \setlength{\tabcolsep}{4pt}
 \begin{longtable}{@{}L{2.05cm}L{4.3cm}L{3.5cm}rrr@{}}
 \caption{Summary of all experiments on the 4,331 test reports.}\label{tab:master} \\
 \toprule
-\textbf{Stage / Family} & \textbf{Model / Configuration} & \textbf{Features / Notes} & \textbf{OOF MF1} & \textbf{Test Acc} & \textbf{Test MF1} \\
+\textbf{Model Family} & \textbf{Model / Configuration} & \textbf{Features / Notes} & \textbf{OOF MF1} & \textbf{Test Acc} & \textbf{Test MF1} \\
 \midrule
 \endfirsthead
 \toprule
-\textbf{Stage / Family} & \textbf{Model / Configuration} & \textbf{Features / Notes} & \textbf{OOF MF1} & \textbf{Test Acc} & \textbf{Test MF1} \\
+\textbf{Model Family} & \textbf{Model / Configuration} & \textbf{Features / Notes} & \textbf{OOF MF1} & \textbf{Test Acc} & \textbf{Test MF1} \\
 \midrule
 \endhead
 \midrule
