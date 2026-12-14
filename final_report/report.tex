@@ -243,7 +243,7 @@ The 120.4:1 class imbalance makes Macro F1 the main metric. \texttt{analysisNarr
 % =========================================================================
 % Section 3: Feature Engineering & 6x5 Benchmark Matrix
 % =========================================================================
-\section{Feature Engineering and the $6\times5$ Benchmark Matrix}
+\section{Feature Engineering and the \texorpdfstring{$6\times5$}{6x5} Benchmark Matrix}
 
 \subsection{Lexical Features vs Dense Compression}
 On the 17,320 training narratives, single domain terms separate several classes well (Figure~\ref{fig:chi2-lsa}(a)). The highest chi-square scores belong to \texttt{"deer"} ($\chi^2 = 3{,}362.9$, \textit{Wildlife Encounter (non-bird)}), \texttt{"bird"} (2,446.1), \texttt{"flight attendant"} (1,686.0, \textit{Cabin Safety}), \texttt{"turbulence"} (1,270.3) and \texttt{"fuel tank"} (621.9). Dense compression loses much of this signal (Figure~\ref{fig:chi2-lsa}(b)). Latent semantic analysis (LSA) with 300 TruncatedSVD components (\texttt{R4}) keeps only 33.09\% of the TF-IDF variance (14.4\% at 50 dimensions and 24.2\% at 150). The lost variance includes rare keywords that identify specific classes.
@@ -255,7 +255,7 @@ On the 17,320 training narratives, single domain terms separate several classes 
 \label{fig:chi2-lsa}
 \end{figure}
 
-\subsection{Six Representations $\times$ Five Classifiers}
+\subsection{Six Representations \texorpdfstring{$\times$}{x} Five Classifiers}
 The benchmark crosses six text representations (\texttt{R1}--\texttt{R6}, Table~\ref{tab:reps}) with five classifiers: Naive Bayes (\texttt{M1}), logistic regression (\texttt{M2}), a linear support vector classifier (\texttt{M3}, \texttt{LinearSVC}), random forest (\texttt{M4}) and a two-layer multilayer perceptron (\texttt{M5}, MLP). Figure~\ref{fig:matrix-heatmaps} shows Macro F1 and test accuracy for all 30 runs.
 
 \begin{table}[htbp]
@@ -514,7 +514,7 @@ Lexical Keyword Trap & \texttt{WPR24LA305} & True: Abrupt Maneuv. \newline Pred:
 \end{tabularx}
 \end{table}
 
-\subsection{Operational Diagnostics: Top-$k$, Calibration and Report Length}
+\subsection{Operational Diagnostics: Top-\texorpdfstring{$k$}{k}, Calibration and Report Length}
 Figure~\ref{fig:diagnostics} shows how the model would work as a support tool for human coders:
 \begin{itemize}
     \item \textbf{Top-$k$ suggestions (Figure~\ref{fig:diagnostics}(a)):} many reports have several competing events, so the correct category is often the second or third prediction. \texttt{E6} reaches 70.93\% top-1 accuracy and 87.74\% top-2, 93.21\% top-3 and 97.18\% top-5 recall (\texttt{E7}: 97.34\% top-5). A list of the top three suggestions contains the correct category for most reports.
