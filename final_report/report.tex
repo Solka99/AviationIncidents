@@ -236,9 +236,8 @@ Two properties of the data shape the model design (Figure~\ref{fig:eda-imbalance
 \label{fig:eda-imbalance-length}
 \end{figure}
 
-\begin{takeawaybox}[BaseModel]{Intermediate Takeaway (Section 2)}
-The 120.4:1 class imbalance makes Macro F1 the main metric. \texttt{analysisNarrative} is the most complete field (90.9\%) and has the least boilerplate. Because 8.40\% of narratives exceed the 512-token limit, a transformer alone cannot read every report in full.
-\end{takeawaybox}
+\medskip
+\noindent\textbf{Key points:} The 120.4:1 class imbalance makes Macro F1 the main metric. \texttt{analysisNarrative} is the most complete field (90.9\%) and has the least boilerplate. Because 8.40\% of narratives exceed the 512-token limit, a transformer alone cannot read every report in full.
 
 % =========================================================================
 % Section 3: Feature Engineering & 6x5 Benchmark Matrix
@@ -449,9 +448,8 @@ E7* ($\alpha=0.30$) vs E6 & +126 & -89 & +37 & $0.0139$ & +0.85 (+0.23, +1.50) &
 
 \texttt{E6} improves significantly on both single models ($p < 0.0001$). Its confidence intervals exclude zero for accuracy (+3.32 pp vs \texttt{LinearSVC} and +2.66 pp vs base DistilBERT) and for Macro F1 (+2.59 pp and +4.05 pp). \texttt{E3} improves accuracy over \texttt{LinearSVC} significantly (+2.49 pp, $p < 0.0001$), but the confidence interval for its Macro F1 gain (+1.74 pp) includes zero. Adding base DistilBERT to \texttt{E3} (\texttt{E6} vs \texttt{E3}) corrects 36 more reports than it newly misclassifies, which is not significant ($p = 0.055$). Switching to cross-fit DistilBERT at $\alpha = 0.30$ (\texttt{E7*} vs \texttt{E6}) adds 37 more ($p = 0.014$).
 
-\begin{takeawaybox}[ClassicalEnsemble]{Intermediate Takeaway (Section 5)}
-Averaging six classical models raises accuracy by 2.49 pp over a single \texttt{LinearSVC} ($p < 0.0001$). Adding DistilBERT (\texttt{E6}) raises Macro F1 by 4.05 pp over DistilBERT alone ($p < 0.0001$). A cross-fit transformer with a tuned weight (\texttt{E7*}) reaches 62.31\% Macro F1.
-\end{takeawaybox}
+\medskip
+\noindent\textbf{Key points:} Averaging six classical models raises accuracy by 2.49 pp over a single \texttt{LinearSVC} ($p < 0.0001$). Adding DistilBERT (\texttt{E6}) raises Macro F1 by 4.05 pp over DistilBERT alone ($p < 0.0001$). A cross-fit transformer with a tuned weight (\texttt{E7*}) reaches 62.31\% Macro F1.
 
 % =========================================================================
 % Section 6: Error Analysis, NTSB SOE Audit & Operational Diagnostics
@@ -475,7 +473,7 @@ Among the eight largest classes, \texttt{E6} has higher recall than \texttt{Line
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig12_top8_delta_and_confusion_pairs.pdf}
-\caption{Error structure. (a) Change in the confusion matrix of the eight largest classes from \texttt{LinearSVC} to \texttt{E6}. Recall rises on the diagonal. (b) The 12 most frequent misclassifications, split by whether the predicted label appears in the official NTSB sequence of events.}
+\caption{Error structure. (a) Change in the confusion matrix of the eight largest classes from \texttt{LinearSVC} to \texttt{E6}. Recall rises on the diagonal. (b) The 12 most frequent misclassifications, split by whether the predicted label appears in the official NTSB sequence of events (SOE).}
 \label{fig:top8-soe}
 \end{figure}
 

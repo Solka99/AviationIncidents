@@ -1414,7 +1414,7 @@ def main():
     ax2.barh(yp2, in_soe_cnts, color=ORANGE, height=0.64, label="Predicted Label in NTSB Sequence of Events (Ambiguity)")
     ax2.barh(yp2, non_soe_cnts, left=in_soe_cnts, color=NAVY, height=0.64, label="Not in Official Sequence of Events (True Error)")
     for idx, p in enumerate(pairs):
-        ax2.text(p["count"] + 0.8, idx, f"{p['count']} ({p['in_soe_pct']:.0f}% in sequence)", va="center", fontsize=7.6, color=NAVY)
+        ax2.text(p["count"] + 0.8, idx, f"{p['count']} ({p['in_soe_pct']:.0f}% SOE)", va="center", fontsize=7.6, color=NAVY)
     ax2.set_yticks(yp2)
     ax2.set_yticklabels(p_lbls, fontsize=7.7)
     ax2.set_xlim(0, max(p["count"] for p in pairs) * 1.28)
