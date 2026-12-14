@@ -90,7 +90,23 @@
 
 \vspace{2pt}
 \begin{takeawaybox}[NavyInk]{Executive Summary}
-We address automated multi-class classification of free-text National Transportation Safety Board (NTSB) aviation investigation narratives into 25 standardized CAST/ICAO Common Taxonomy Team (CICTT) defining event categories. Starting from 99,670 raw API records (2008-2026), we construct a leakage-free canonical benchmark of 21,651 reports (17,320 train / 4,331 stratified hold-out test) exhibiting a 120.4:1 max-to-min class imbalance. Across a 30-run representation-by-classifier matrix, five validation and neural adaptation experiments, six diverse classical base models, and seven ensemble formulations, we show that combining sparse lexical n-grams with contextual neural representations yields systematic and statistically verified gains. An equal-weight soft-voting classical ensemble (\texttt{E3}) raises Macro F1 from 58.85\% (single balanced \texttt{LinearSVC}) to 60.59\% (+1.74 pp, exact McNemar $p < 0.001$). Adding a fine-tuned DistilBERT probability signal (\texttt{E6}: 6/7 \texttt{E3} + 1/7 base DistilBERT) achieves \textbf{61.44\% Macro F1} and \textbf{70.93\% Accuracy}, rescuing 240 neural misclassifications ($p < 0.001$) and outperforming \texttt{LinearSVC} by +2.59 pp Macro F1 ($p < 0.001$). Replacing base DistilBERT with an out-of-fold 5-fold cross-fit transformer (\texttt{E7*} at weight $\alpha = 0.30$) reaches \textbf{62.31\% Macro F1} and \textbf{71.78\% Accuracy} ($p = 0.014$ over \texttt{E6}). Streaming raw NTSB Sequence-of-Events (SOE) chains reveals that 32.80\% of \texttt{E6} errors (413/1,259) and 41.72\% of multi-event errors correspond to another official event present in the same accident chain, while Top-3 recall reaches 93.21\% for investigator triage support.
+This project classifies National Transportation Safety Board (NTSB) aviation
+accident narratives into the 25 occurrence categories of the CAST/ICAO Common
+Taxonomy Team (CICTT). The benchmark has 21,651 reports from 2008--2026, split
+80/20 into training and test sets. The four largest classes hold 65.2\% of
+reports, while the rarest have only 33--98 examples, so accuracy alone hides
+failures on rare classes. Macro F1 is therefore the main metric.
+
+A single linear SVM on word TF-IDF features reaches 58.85\% Macro F1. Averaging
+six classical models raises this to 60.59\%. Adding a fine-tuned DistilBERT
+model gives \textbf{61.44\% Macro F1 and 70.93\% accuracy}, a significant gain
+over both single models ($p < 0.001$). A cross-fit DistilBERT with a post-hoc
+tuned blend weight reaches 62.31\% Macro F1 and 71.78\% accuracy.
+
+A third of the remaining errors predict a category that also occurs in the
+accident's official sequence of events. The correct category is among the top
+three predictions for 93\% of reports, which makes the model usable as a
+suggestion tool for investigators.
 \end{takeawaybox}
 
 \vspace{-2pt}
