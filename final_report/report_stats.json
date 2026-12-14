@@ -1315,7 +1315,7 @@
   },
   "case_studies": [
     {
-      "error_type": "SOE Chain Attribution",
+      "error_type": "Sequence Attribution",
       "mKey": 81231,
       "ntsbNumber": "ERA11LA424",
       "true_label": "CFIT",
@@ -1325,7 +1325,7 @@
       "excerpt": "The non-instrument rated pilot departed on an agricultural aerial application flight in instrument meteorological conditions. There was no record of the pilot obtaining a weather briefing or filing a flight plan; however, company personnel stated that he obtained a computer weather briefing before departing. About 55 minutes after..."
     },
     {
-      "error_type": "SOE Chain Attribution",
+      "error_type": "Sequence Attribution",
       "mKey": 81218,
       "ntsbNumber": "ERA11LA421",
       "true_label": "Undershoot/Overshoot",
