@@ -13,7 +13,7 @@
 \usepackage{multirow}
 \usepackage{amsmath}
 \usepackage{amssymb}
-\usepackage{xcolor}
+\usepackage[table]{xcolor}
 \usepackage{tcolorbox}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric}
@@ -75,6 +75,7 @@
 
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcommand{\rowsep}{\arrayrulecolor{BorderGray!70}\specialrule{0.25pt}{1.2pt}{1.2pt}\arrayrulecolor{black}}
 
 \begin{document}
 
@@ -554,18 +555,18 @@ The project uses the following public sources and project artifacts:
 \section{Master Experimental Summary Table}
 \label{app:master}
 
-Table~\ref{tab:master} lists representative experiments from every part of the work on the 25-class test set (\texttt{n = 4,331}). Single-model runs use 20k, 30k, 300-, 384- or 768-dimensional representations. The base models \texttt{B1}--\texttt{B6} and ensembles \texttt{E1}--\texttt{E7*} use the same five-fold OOF splits.
+Table~\ref{tab:master} lists all 47 model configurations evaluated on the canonical 25-class test set (\texttt{n = 4,331}): all 30 runs of the $6\times5$ benchmark matrix, the six diverse OOF base models (\texttt{B1}-\texttt{B6}), the three DistilBERT transformer variants, the five classical ensembles (\texttt{E1}-\texttt{E5}) and the three hybrid ensembles (\texttt{E6}, \texttt{E7}, \texttt{E7*}).
 
 {\scriptsize
-\setlength{\tabcolsep}{4pt}
-\begin{longtable}{@{}L{2.05cm}L{4.3cm}L{3.5cm}rrr@{}}
-\caption{Summary of all experiments on the 4,331 test reports.}\label{tab:master} \\
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}L{1.95cm}L{3.95cm}L{3.85cm}rrr@{}}
+\caption{Complete summary of all 47 model configurations on the 4,331 test reports.}\label{tab:master} \\
 \toprule
-\textbf{Model Family} & \textbf{Model / Configuration} & \textbf{Features / Notes} & \textbf{OOF MF1} & \textbf{Test Acc} & \textbf{Test MF1} \\
+\textbf{Model Family} & \textbf{Model / Configuration} & \textbf{Features / Notes} & \textbf{OOF Macro F1} & \textbf{Test Acc} & \textbf{Test Macro F1} \\
 \midrule
 \endfirsthead
 \toprule
-\textbf{Model Family} & \textbf{Model / Configuration} & \textbf{Features / Notes} & \textbf{OOF MF1} & \textbf{Test Acc} & \textbf{Test MF1} \\
+\textbf{Model Family} & \textbf{Model / Configuration} & \textbf{Features / Notes} & \textbf{OOF Macro F1} & \textbf{Test Acc} & \textbf{Test Macro F1} \\
 \midrule
 \endhead
 \midrule
@@ -573,36 +574,56 @@ Table~\ref{tab:master} lists representative experiments from every part of the w
 \endfoot
 \bottomrule
 \endlastfoot
-\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M1: Naive Bayes & R1 BoW (10k) | 0.07s fit & n/a & 60.17\% & 52.16\% \\
-\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M2: Logistic Regression & R1 BoW (10k) & n/a & 62.71\% & 53.22\% \\
-\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M2: Logistic Regression & R2 Word TF-IDF (20k) & n/a & 65.64\% & 57.83\% \\
-\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M3: Linear SVC (Phase 1 Anchor) & R2 Word TF-IDF (4.51s fit) & 58.41\% & 67.63\% & 58.85\% \\
-\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M3: Linear SVC (Temporal Audit) & Chronological 2022-2026 split & n/a & - & 57.28\% \\
-\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M3: Linear SVC & R3 Char TF-IDF (30k) & n/a & 65.25\% & 55.81\% \\
-\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M5: MLP Neural Network & R4 LSA Dense (300d) & n/a & 67.74\% & 53.83\% \\
-\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M5: MLP Neural Network & R5 Sentence-Trans (384d) & n/a & 64.26\% & 50.49\% \\
-\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M4: Random Forest (Worst Family) & R2 / R6 (12.5-35.6\% span) & n/a & 52.99\% & 12.49\% \\
-\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M3: Linear SVC (Best Matrix Cell) & R6 DistilBERT Vectors (768d) & n/a & 69.91\% & 60.21\% \\
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M1: Naive Bayes & R1 BoW (10k) | 0.07s & n/a & 60.17\% & 52.16\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M1: Naive Bayes & R2 Word TF-IDF (20k) | 0.07s & n/a & 63.87\% & 43.33\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M1: Naive Bayes & R3 Char TF-IDF (30k) | 0.25s & n/a & 59.94\% & 49.77\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M1: Naive Bayes & R4 LSA Dense (300d) | 0.05s & n/a & 56.15\% & 47.25\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M1: Naive Bayes & R5 Sentence-Trans (384d) | 0.05s & n/a & 50.68\% & 43.04\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M1: Naive Bayes & R6 DistilBERT Vecs (768d) | 0.08s & n/a & 68.02\% & 54.88\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M2: Logistic Regression & R1 BoW (10k) | 48.48s & n/a & 62.71\% & 53.22\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M2: Logistic Regression & R2 Word TF-IDF (20k) | 13.55s & n/a & 65.64\% & 57.83\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M2: Logistic Regression & R3 Char TF-IDF (30k) | 38.91s & n/a & 61.79\% & 53.56\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M2: Logistic Regression & R4 LSA Dense (300d) | 5.95s & n/a & 59.06\% & 48.03\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M2: Logistic Regression & R5 Sentence-Trans (384d) | 10.98s & n/a & 54.40\% & 45.40\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M2: Logistic Regression & R6 DistilBERT Vecs (768d) | 71.45s & n/a & 69.57\% & 60.07\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M3: Linear SVC & R1 BoW (10k) | 132.40s & n/a & 60.29\% & 48.34\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M3: Linear SVC & R2 Word TF-IDF (20k) | 4.51s & n/a & 67.61\% & 58.85\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M3: Linear SVC & R3 Char TF-IDF (30k) | 35.07s & n/a & 65.25\% & 55.81\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M3: Linear SVC & R4 LSA Dense (300d) | 7.00s & n/a & 63.15\% & 49.42\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M3: Linear SVC & R5 Sentence-Trans (384d) | 14.15s & n/a & 57.91\% & 45.70\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M3: Linear SVC (Best Matrix Cell) & R6 DistilBERT Vecs (768d) | 92.16s & n/a & 69.91\% & 60.21\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M4: Random Forest & R1 BoW (10k) | 2.90s & n/a & 60.82\% & 28.32\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M4: Random Forest & R2 Word TF-IDF (20k) | 2.98s & n/a & 60.59\% & 26.76\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M4: Random Forest & R3 Char TF-IDF (30k) | 15.33s & n/a & 61.46\% & 32.43\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M4: Random Forest & R4 LSA Dense (300d) | 3.38s & n/a & 61.76\% & 35.60\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M4: Random Forest & R5 Sentence-Trans (384d) | 4.18s & n/a & 57.22\% & 28.25\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M4: Random Forest & R6 DistilBERT Vecs (768d) | 4.40s & n/a & 52.99\% & 12.49\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M5: MLP Neural Network & R1 BoW (10k) | 31.88s & n/a & 62.73\% & 51.94\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M5: MLP Neural Network & R2 Word TF-IDF (20k) | 62.97s & n/a & 65.11\% & 53.50\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M5: MLP Neural Network & R3 Char TF-IDF (30k) | 154.35s & n/a & 62.73\% & 50.46\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M5: MLP Neural Network & R4 LSA Dense (300d) | 5.93s & n/a & 67.74\% & 53.83\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M5: MLP Neural Network & R5 Sentence-Trans (384d) | 5.40s & n/a & 64.26\% & 50.49\% \\ \rowsep
+\textcolor{SingleBaseline}{\textbf{Single Baseline}} & M5: MLP Neural Network & R6 DistilBERT Vecs (768d) | 7.97s & n/a & 68.83\% & 58.49\% \\
 \midrule
-\textcolor{BaseModel}{\textbf{Diverse Base}} & B1: Calibrated LinearSVC & 25k Word TF-IDF (OOF) & 56.64\% & 69.87\% & 58.17\% \\
-\textcolor{BaseModel}{\textbf{Diverse Base}} & B2: Balanced Logistic Regression & 25k Word TF-IDF, C=2.0 & 58.17\% & 65.76\% & 57.45\% \\
-\textcolor{BaseModel}{\textbf{Diverse Base}} & B3: Calibrated Char LinearSVC & 35k char\_wb 3-5g & 56.31\% & 68.69\% & 58.11\% \\
-\textcolor{BaseModel}{\textbf{Diverse Base}} & B4: LSA + Length MLP & 300d SVD + numeric meta & 49.12\% & 69.22\% & 53.01\% \\
-\textcolor{BaseModel}{\textbf{Diverse Base}} & B5: Raw Word+Char+Meta LogReg & Unlemmatized + aircraft/month & 58.44\% & 66.04\% & 58.20\% \\
+\textcolor{BaseModel}{\textbf{Diverse Base}} & B1: Calibrated LinearSVC & 25k Word TF-IDF (OOF) & 56.64\% & 69.87\% & 58.17\% \\ \rowsep
+\textcolor{BaseModel}{\textbf{Diverse Base}} & B2: Balanced Logistic Regression & 25k Word TF-IDF, C=2.0 & 58.17\% & 65.76\% & 57.45\% \\ \rowsep
+\textcolor{BaseModel}{\textbf{Diverse Base}} & B3: Calibrated Char LinearSVC & 35k char\_wb 3-5g & 56.31\% & 68.69\% & 58.11\% \\ \rowsep
+\textcolor{BaseModel}{\textbf{Diverse Base}} & B4: LSA + Length MLP & 300d SVD + numeric meta & 49.12\% & 69.22\% & 53.01\% \\ \rowsep
+\textcolor{BaseModel}{\textbf{Diverse Base}} & B5: Raw Word+Char+Meta LogReg & Unlemmatized + aircraft/month & 58.44\% & 66.04\% & 58.20\% \\ \rowsep
 \textcolor{BaseModel}{\textbf{Diverse Base}} & B6: Complement Naive Bayes & High diversity (40.1\% rescue) & 34.31\% & 61.69\% & 33.92\% \\
 \midrule
-\textcolor{Transformer}{\textbf{Transformer}} & Base DistilBERT (\texttt{base\_lr3e-05}) & $w^{0.5}$, label smooth 0.1 & n/a & 68.28\% & 57.39\% \\
-\textcolor{Transformer}{\textbf{Transformer}} & DAPT DistilBERT (\texttt{adapted}) & +4 ep MLM on 40k texts (ppl 3.26) & 61.51\% & 67.58\% & 58.62\% \\
+\textcolor{Transformer}{\textbf{Transformer}} & Base DistilBERT (\texttt{base\_lr3e-05}) & $w^{0.5}$, label smooth 0.1 & n/a & 68.28\% & 57.39\% \\ \rowsep
+\textcolor{Transformer}{\textbf{Transformer}} & DAPT DistilBERT (\texttt{adapted}) & +4 ep MLM on 40k texts (ppl 3.26) & 61.51\% & 67.58\% & 58.62\% \\ \rowsep
 \textcolor{Transformer}{\textbf{Transformer}} & Cross-Fit DistilBERT (5-Fold Avg) & OOF 56.53\% MF1 / 68.61\% Acc & 56.53\% & 70.61\% & 58.94\% \\
 \midrule
-\textcolor{ClassicalEnsemble}{\textbf{Classical Ens.}} & E1: Hard Majority Vote & Top 5 Bases (\texttt{B1}-\texttt{B5}) & 58.86\% & 70.10\% & 60.28\% \\
-\textcolor{ClassicalEnsemble}{\textbf{Classical Ens.}} & E2: Soft Vote (Top 5 Bases) & Excludes \texttt{B6} Complement NB & 59.18\% & 70.15\% & 60.48\% \\
-\textcolor{ClassicalEnsemble}{\textbf{Classical Ens.}} & E3: Soft Vote (All 6 Bases) & Equal probability avg \texttt{B1}-\texttt{B6} & 59.35\% & 70.10\% & 60.59\% \\
-\textcolor{ClassicalEnsemble}{\textbf{Classical Ens.}} & E4: Dirichlet OOF-Weighted & Optimized weights on 5-fold OOF & 60.40\% & 68.83\% & 59.93\% \\
+\textcolor{ClassicalEnsemble}{\textbf{Classical Ens.}} & E1: Hard Majority Vote & Top 5 Bases (\texttt{B1}-\texttt{B5}) & 58.86\% & 70.10\% & 60.28\% \\ \rowsep
+\textcolor{ClassicalEnsemble}{\textbf{Classical Ens.}} & E2: Soft Vote (Top 5 Bases) & Excludes \texttt{B6} Complement NB & 59.18\% & 70.15\% & 60.48\% \\ \rowsep
+\textcolor{ClassicalEnsemble}{\textbf{Classical Ens.}} & E3: Soft Vote (All 6 Bases) & Equal probability avg \texttt{B1}-\texttt{B6} & 59.35\% & 70.10\% & 60.59\% \\ \rowsep
+\textcolor{ClassicalEnsemble}{\textbf{Classical Ens.}} & E4: Dirichlet OOF-Weighted & Optimized weights on 5-fold OOF & 60.40\% & 68.83\% & 59.93\% \\ \rowsep
 \textcolor{ClassicalEnsemble}{\textbf{Classical Ens.}} & E5: Meta-Stacking (OOF LogReg) & 150 OOF prob features, C=2.0 & 57.56\% & 70.42\% & 59.56\% \\
 \midrule
-\textcolor{HybridEnsemble}{\textbf{Hybrid Ens.}} & \textbf{E6: Canonical Hybrid (6/7 E3 + 1/7 Base)} & \textbf{Net +144 vs SVC ($p<0.001$)} & n/a & \textbf{70.93\%} & \textbf{61.44\%} \\
-\textcolor{HybridEnsemble}{\textbf{Hybrid Ens.}} & E7: Hybrid (6/7 E3 + 1/7 Cross-Fit) & Equal 1/7 neural vote weight & n/a & 70.86\% & 61.35\% \\
+\textcolor{HybridEnsemble}{\textbf{Hybrid Ens.}} & \textbf{E6: Canonical Hybrid (6/7 E3 + 1/7 Base)} & \textbf{Net +144 vs SVC ($p<0.001$)} & n/a & \textbf{70.93\%} & \textbf{61.44\%} \\ \rowsep
+\textcolor{HybridEnsemble}{\textbf{Hybrid Ens.}} & E7: Hybrid (6/7 E3 + 1/7 Cross-Fit) & Equal 1/7 neural vote weight & n/a & 70.86\% & 61.35\% \\ \rowsep
 \textcolor{HybridEnsemble}{\textbf{Hybrid Ens.}} & \textbf{E7*: Tuned Hybrid (0.70 E3 + 0.30 CF)} & \textbf{Post-hoc sweep ($p=0.014$ vs E6)} & n/a & \textbf{71.78\%} & \textbf{62.31\%} \\
 \end{longtable}
 }
