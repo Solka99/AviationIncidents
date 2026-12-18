@@ -76,6 +76,7 @@
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
 \newcommand{\rowsep}{\arrayrulecolor{BorderGray!70}\specialrule{0.25pt}{0.8pt}{0.8pt}\arrayrulecolor{black}}
+\newcommand{\tocappendix}{\renewcommand{\numberline}[1]{Appendix ##1:\ }}
 
 \begin{document}
 
@@ -552,6 +553,8 @@ The project uses the following public sources and project artifacts:
 % =========================================================================
 \clearpage
 \appendix
+\titleformat{\section}{\large\bfseries\color{NavyInk}}{Appendix \thesection:}{0.5em}{}
+\addtocontents{toc}{\protect\tocappendix}
 \section{Master Experimental Summary Table}
 \label{app:master}
 
