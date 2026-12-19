@@ -9,8 +9,10 @@ import seaborn as sns
 from nltk.corpus import stopwords
 from nltk.stem import WordNetLemmatizer
 from nltk.tokenize import word_tokenize
+from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import confusion_matrix
 from sklearn.model_selection import train_test_split
+from sklearn.svm import LinearSVC
 
 
 RANDOM_STATE = 42
@@ -44,12 +46,6 @@ def ensure_plot_style():
 
 def save_phase1_summary():
     summary = pd.read_csv(os.path.join("models", "phase1_validation_summary.csv")).iloc[0]
-    values = [
-        summary["stratified_test_accuracy"] * 100,
-        summary["stratified_test_macro_f1"] * 100,
-        5,
-        summary["temporal_test_macro_f1"] * 100,
-    ]
     labels = [
         "Stratified\nAccuracy",
         "Stratified\nMacro F1",
@@ -161,18 +157,30 @@ def save_model_comparison():
 
 
 def save_confusion_pairs():
-    df = pd.read_json("clean_cases.json")
-    _, X_test, _, y_test = train_test_split(
-        df["analysisNarrative"],
+    data_path = "clean_cases.json" if os.path.exists("clean_cases.json") else os.path.join("data", "clean_cases.json")
+    df = pd.read_json(data_path)
+    if "Unknown/Other" in set(df["label"].unique()):
+        df = df[df["label"] != "Unknown/Other"].reset_index(drop=True)
+    X_train, X_test, y_train, y_test = train_test_split(
+        df[["analysisNarrative", "text_lemmatized"]],
         df["label"],
         test_size=0.20,
         random_state=RANDOM_STATE,
         stratify=df["label"],
     )
-    pipeline = joblib.load(
-        os.path.join("models", "best_end_to_end_pipeline.joblib")
-    )
-    predictions = pipeline.predict(X_test)
+    pipeline_path = os.path.join("models", "best_end_to_end_pipeline.joblib")
+    if os.path.exists(pipeline_path):
+        pipeline = joblib.load(pipeline_path)
+        predictions = pipeline.predict(X_test["analysisNarrative"])
+    else:
+        vec = TfidfVectorizer(
+            ngram_range=(1, 2), min_df=3, max_df=0.85, sublinear_tf=True, max_features=10000
+        )
+        X_tr_vec = vec.fit_transform(X_train["text_lemmatized"].fillna("").astype(str))
+        X_te_vec = vec.transform(X_test["text_lemmatized"].fillna("").astype(str))
+        clf = LinearSVC(C=0.5, class_weight="balanced", random_state=RANDOM_STATE, max_iter=5000)
+        clf.fit(X_tr_vec, y_train)
+        predictions = clf.predict(X_te_vec)
     labels = sorted(df["label"].unique())
     matrix = confusion_matrix(y_test, predictions, labels=labels)
 

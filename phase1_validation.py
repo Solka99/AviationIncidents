@@ -2,7 +2,10 @@ import json
 import os
 import sys
 
-import ijson
+try:
+    import ijson
+except ImportError:
+    ijson = None
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import accuracy_score, classification_report, f1_score
@@ -28,6 +31,34 @@ def find_clean_cases():
     return None
 
 
+def find_raw_cases():
+    for path in ("ntsb_cases.json", os.path.join("data", "ntsb_cases.json")):
+        if os.path.exists(path):
+            return path
+    return None
+
+
+def _extract_case_events(case):
+    events = []
+    for aircraft in case.get("aircrafts") or []:
+        for event in aircraft.get("events") or []:
+            label = event.get("cicttEventSOEGroup")
+            if not label:
+                continue
+            events.append({
+                "sequenceNumber": event.get("sequenceNumber"),
+                "label": label,
+                "isDefiningEvent": bool(event.get("isDefiningEvent")),
+            })
+    events.sort(
+        key=lambda item: (
+            item["sequenceNumber"] is None,
+            item["sequenceNumber"] if item["sequenceNumber"] is not None else 0,
+        )
+    )
+    return events
+
+
 def temporal_split(df, test_fraction=0.20):
     dated = df.dropna(subset=["eventDate"]).copy()
     dated["eventDate"] = pd.to_datetime(dated["eventDate"], errors="coerce", utc=True)
@@ -36,33 +67,69 @@ def temporal_split(df, test_fraction=0.20):
     return dated.iloc[:cutoff].copy(), dated.iloc[cutoff:].copy()
 
 
-def load_event_sequences(raw_cases_path):
+def load_event_sequences(raw_cases_path, target_mkeys=None):
     event_sequences = {}
-    if not os.path.exists(raw_cases_path):
+    if not raw_cases_path or not os.path.exists(raw_cases_path):
         return event_sequences
 
-    with open(raw_cases_path, "rb") as file:
-        for case in ijson.items(file, "item"):
-            m_key = case.get("mKey")
-            events = []
-            for aircraft in case.get("aircrafts") or []:
-                for event in aircraft.get("events") or []:
-                    label = event.get("cicttEventSOEGroup")
-                    if not label:
-                        continue
-                    events.append({
-                        "sequenceNumber": event.get("sequenceNumber"),
-                        "label": label,
-                        "isDefiningEvent": bool(event.get("isDefiningEvent")),
-                    })
+    if ijson is not None:
+        with open(raw_cases_path, "rb") as file:
+            for case in ijson.items(file, "item"):
+                m_key = str(case.get("mKey"))
+                if target_mkeys is not None and m_key not in target_mkeys:
+                    continue
+                event_sequences[m_key] = _extract_case_events(case)
+        return event_sequences
 
-            events.sort(
-                key=lambda item: (
-                    item["sequenceNumber"] is None,
-                    item["sequenceNumber"] if item["sequenceNumber"] is not None else 0,
-                )
-            )
-            event_sequences[str(m_key)] = events
+    # Pure standard-library streaming fallback (no external ijson dependency required)
+    decoder = json.JSONDecoder()
+    buf = ""
+    chunk_size = 4 * 1024 * 1024
+    started = False
+    with open(raw_cases_path, "r", encoding="utf-8") as file:
+        while True:
+            chunk = file.read(chunk_size)
+            if not chunk and not buf:
+                break
+            buf += chunk
+            pos = 0
+            n = len(buf)
+            if not started:
+                while pos < n and buf[pos].isspace():
+                    pos += 1
+                if pos < n and buf[pos] == "[":
+                    pos += 1
+                    started = True
+            while pos < n:
+                while pos < n and (buf[pos].isspace() or buf[pos] == ","):
+                    pos += 1
+                if pos >= n:
+                    break
+                if buf[pos] == "]":
+                    pos = n
+                    buf = ""
+                    chunk = ""
+                    break
+                try:
+                    obj, end_pos = decoder.raw_decode(buf, pos)
+                    pos = end_pos
+                    m_key = str(obj.get("mKey"))
+                    if target_mkeys is None or m_key in target_mkeys:
+                        event_sequences[m_key] = _extract_case_events(obj)
+                except json.JSONDecodeError:
+                    break
+            buf = buf[pos:]
+            if not chunk and buf:
+                if buf.strip() in ("", "]"):
+                    break
+                try:
+                    obj, _ = decoder.raw_decode(buf.lstrip(", \n\r\t"))
+                    m_key = str(obj.get("mKey"))
+                    if target_mkeys is None or m_key in target_mkeys:
+                        event_sequences[m_key] = _extract_case_events(obj)
+                except json.JSONDecodeError:
+                    pass
+                break
     return event_sequences
 
 
@@ -74,6 +141,8 @@ def main():
         return 0
 
     df = pd.read_json(data_path)
+    if "Unknown/Other" in set(df["label"].unique()):
+        df = df[df["label"] != "Unknown/Other"].reset_index(drop=True)
     required = {"analysisNarrative", "text_lemmatized", "label", "eventDate"}
     missing = sorted(required.difference(df.columns))
     if missing:
@@ -196,7 +265,8 @@ def main():
         index=False,
     )
 
-    event_sequences = load_event_sequences("ntsb_cases.json")
+    target_mkeys = {str(df.loc[int(idx), "mKey"]) for idx in X_test.index} if "mKey" in df else None
+    event_sequences = load_event_sequences(find_raw_cases(), target_mkeys=target_mkeys)
     error_rows = []
     for position, row_index in enumerate(X_test.index):
         row_index = int(row_index)

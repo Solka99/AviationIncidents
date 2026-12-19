@@ -8,7 +8,7 @@
 * **User Interaction:** Bilingual (respond in Polish or English, matching the user's language).
 * **Plain, Direct Writing (No Academic Slop):**
   * Avoid pretentious or convoluted phrasing, including "spurious", "opportunistically latch onto", "ad-hoc imputation", and typos like "neutral nets".
-  * Do NOT use em/en dashes (use standard ASCII hyphens `-`, colons, or parentheses).
+  * In notebooks, presentations, markdown documentation, and code comments, do NOT use Unicode em/en dashes (use standard ASCII hyphens `-`, colons, or parentheses). In LaTeX documents, follow standard LaTeX typography best practices (e.g., use `--` for numeric and label ranges such as `2008--2026` or `B1--B6`, and math minus `$-$` for negative values, while avoiding conversational em-dashes `---` in prose).
   * Do NOT use generic marketing or AI hype (e.g., "In this groundbreaking, comprehensive study...").
   * Do NOT include bureaucratic or syllabus meta-commentary in deliverables (avoid "solo", "solo work", "solo project", "syllabus target", "syllabus requirement"). Keep deliverables focused on the research problem, methodology, and evidence.
 * **Approved Engineering Vocabulary:**
