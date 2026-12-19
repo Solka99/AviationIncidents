@@ -1,0 +1,2 @@
+stratified_test_accuracy,stratified_test_macro_f1,temporal_test_macro_f1,temporal_train_rows,temporal_test_rows,cv_macro_f1_mean,cv_macro_f1_std
+0.6762872315862387,0.5885405695661866,0.5727749216681125,17320,4331,0.5841486734037569,0.01071944267088863
