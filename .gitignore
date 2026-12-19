@@ -3,3 +3,6 @@ data
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+deliverables/*.zip
+deliverables/*.pdf
+

@@ -1,0 +1,8 @@
+# Exclude non-code submission artifacts, datasets, and internal notes from `git archive` (repo.zip)
+.gitattributes export-ignore
+.gitignore export-ignore
+agents.md export-ignore
+data/ export-ignore
+deliverables/ export-ignore
+final_report/materials/ export-ignore
+final_report/report.pdf export-ignore

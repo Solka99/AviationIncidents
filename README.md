@@ -34,6 +34,7 @@ pip install -r requirements.txt
    - `kaggle/distilbert_crossfit/run.ipynb` - 5-fold leak-free cross-fitting of `distilbert-base-uncased` (Kaggle T4), outputting OOF and test 768-dim vectors (`R6`) and softmax probabilities into `kaggle/distilbert_crossfit/output/`.
 4. **Classical & Hybrid Ensembling**
    - `model_ensembling.ipynb` - 5-fold OOF training of 6 diverse classical base models (`B1`-`B6`), 5 classical ensembles (`E1`-`E5`), and hybrid classical + DistilBERT blends (`E6`, `E7`, `E7*`), saving artifacts to `models/`.
-5. **Final Report**
+5. **Final Report & Deliverables**
    - `final_report/generate_report_artifacts.py` - Regenerates `final_report/report_stats.json` and all 14 vector PDF figures (`final_report/figures/fig01_*.pdf` .. `fig14_*.pdf`) from saved model outputs and `data/`.
    - `final_report/report.tex` & `final_report/build_report.ps1` - LaTeX source and clean build script for `final_report/report.pdf`.
+   - `deliverables/package_deliverables.ps1` - Packages `slides.pdf`, `report.pdf`, and clean `repo.zip` (via `git archive main`) into `deliverables/adm-solarz-wozniak-wrona.zip`.
