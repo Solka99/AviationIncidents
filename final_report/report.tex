@@ -91,30 +91,30 @@
 
 \vspace{2pt}
 \begin{takeawaybox}[NavyInk]{Executive Summary}
-This project classifies National Transportation Safety Board (NTSB) aviation
-accident narratives into the 25 occurrence categories of the CAST/ICAO Common
-Taxonomy Team (CICTT). The final dataset contains 21,651 reports from
-2008--2026 (filtered from 99,670 raw archive cases spanning 1980--2026), split
-80/20 into stratified training and test sets. The four largest classes hold
-65.2\% of reports, while the rarest have only 33--98 examples, so accuracy alone
-hides failures on rare classes. Macro F1 is therefore the main metric.
+This project trains a model that reads the analysis narrative of a National
+Transportation Safety Board (NTSB) accident report and assigns the accident its
+\textit{defining event}: one of 25 occurrence categories defined by the
+CAST/ICAO Common Taxonomy Team (CICTT). The final dataset contains 21,651
+reports from 2008--2026, filtered from 99,670 raw NTSB cases, and is split
+80/20 into training and test sets. The classes are very uneven: the four largest
+hold 65.2\% of reports, while the smallest have only 33--98. Accuracy alone
+would hide poor results on the small classes, so the main metric is Macro F1,
+which gives every class equal weight.
 
-A single linear SVM on word TF-IDF features reaches 58.85\% Macro F1 (67.61\%
-accuracy), and a fine-tuned base DistilBERT model reaches 57.39\% Macro F1
-(68.28\% accuracy). Averaging six diverse classical models (\texttt{E3}) raises
-test performance to 60.59\% Macro F1 (70.10\% accuracy). Combining \texttt{E3}
-with base DistilBERT (\texttt{E6}) reaches 61.44\% Macro F1 and 70.93\%
-accuracy, better than either single model. Combining
-\texttt{E3} with five-fold cross-fit DistilBERT softmax probabilities at an
-out-of-fold-selected blend weight ($\alpha = 0.30$, \texttt{E7*}) reaches
-\textbf{62.31\% Macro F1 and 71.78\% accuracy}, the best result. Compared report
-by report with the single \texttt{LinearSVC}, \texttt{E7*} fixes 309 test
-reports and gets 128 new ones wrong.
+Two single models are the starting point: a linear SVM on word TF-IDF features
+(58.85\% Macro F1, 67.61\% accuracy) and a fine-tuned DistilBERT transformer
+(57.39\% Macro F1, 68.28\% accuracy). Averaging six classical models
+(\texttt{E3}) raises Macro F1 to 60.59\%, and adding DistilBERT as a seventh
+voter (\texttt{E6}) raises it to 61.44\%. The best model, \texttt{E7*}, gives
+\texttt{E3} a 70\% weight and DistilBERT 30\%, and reaches \textbf{62.31\%
+Macro F1 and 71.78\% accuracy}. Compared report by report with the single
+linear SVM, it fixes 309 test reports and gets 128 new ones wrong.
 
-A third (32.80\%) of the remaining errors predict a category that also occurs in
-the accident's official sequence of events. The correct category is among the
-top three predictions for 93.2\% of reports, which makes the model usable as a
-suggestion tool for investigators.
+Many of the remaining mistakes are understandable. In a third of
+\texttt{E6}'s errors (32.80\%), the model names an event that really happened
+in the accident, just not the defining one. The correct category is among
+\texttt{E6}'s top three suggestions for 93.2\% of reports, so the model can
+help investigators choose the category.
 \end{takeawaybox}
 
 \vspace{-2pt}
