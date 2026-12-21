@@ -104,10 +104,12 @@ which gives every class equal weight.
 Two single models are the starting point: a linear SVM on word TF-IDF features
 (58.85\% Macro F1, 67.61\% accuracy) and a fine-tuned DistilBERT transformer
 (57.39\% Macro F1, 68.28\% accuracy). Averaging six classical models
-(\texttt{E3}) raises Macro F1 to 60.59\%, and adding DistilBERT as a seventh
-voter (\texttt{E6}) raises it to 61.44\%. The best model, \texttt{E7*}, gives
-\texttt{E3} a 70\% weight and DistilBERT 30\%, and reaches \textbf{62.31\%
-Macro F1 and 71.78\% accuracy}. Compared report by report with the single
+(\texttt{E3}) raises Macro F1 to 60.59\%, and adding this DistilBERT as a
+seventh voter (\texttt{E6}) raises it to 61.44\%. A stronger DistilBERT setup,
+five models each trained on a different part of the training data with their
+predictions averaged, reaches 58.94\% Macro F1 on its own. The best model,
+\texttt{E7*}, gives \texttt{E3} a 70\% weight and this stronger DistilBERT 30\%,
+and reaches \textbf{62.31\% Macro F1 and 71.78\% accuracy}. Compared report by report with the single
 linear SVM, it fixes 309 test reports and gets 128 new ones wrong.
 
 Many of the remaining mistakes are understandable. In a third of
@@ -397,7 +399,7 @@ Three hybrid ensembles combine \texttt{E3} with DistilBERT:
 \begin{itemize}
     \item \texttt{E6}: base DistilBERT is added to \texttt{E3} as a seventh equal voter ($6/7$ \texttt{E3}, $1/7$ DistilBERT). Because only its top answer was saved, it gives 90\% to that answer and spreads 10\% over the other classes (matching the 0.1 label smoothing used in training). No weights are tuned on the test set.
     \item \texttt{E7}: five-fold cross-fit DistilBERT is added to \texttt{E3} as a seventh equal voter ($6/7$ \texttt{E3}, $1/7$ DistilBERT), using its \textit{full softmax} probabilities.
-    \item \texttt{E7*}: OOF-tuned hybrid combining $0.70$ \texttt{E3} with $0.30$ five-fold cross-fit DistilBERT full softmax probabilities. The weight $\alpha = 0.30$ is chosen leak-free, using only the 17,320 OOF training predictions: it is the weight whose predictions were most accurate and best calibrated (lowest log-loss, 1.0678), and it also gives the highest OOF Weighted F1.
+    \item \texttt{E7*}: OOF-tuned hybrid combining $0.70$ \texttt{E3} with $0.30$ five-fold cross-fit DistilBERT full softmax probabilities. The weight $\alpha = 0.30$ is chosen leak-free, using only the 17,320 OOF training predictions: it is the weight whose predictions were best calibrated (lowest log-loss, 1.0678), and it also gives the highest OOF Weighted F1.
 \end{itemize}
 Table~\ref{tab:ensembles} summarizes the test results, and Figure~\ref{fig:full-benchmark} ranks all 20 key configurations across every model family (including the \texttt{R6 + M3} matrix winner).
 
@@ -458,7 +460,9 @@ Differences of one or two percentage points could come from the particular train
     \item \textbf{Base DistilBERT $\to$ \texttt{E6}:} adding the classical models to DistilBERT rescues 240 reports and regresses 125, a net gain of 115 reports (+2.66 pp accuracy).
     \item \textbf{\texttt{E3} $\to$ \texttt{E6}:} adding base DistilBERT to the classical ensemble rescues 185 reports and regresses 149, a net gain of only 36 reports (+0.83 pp accuracy). The two models disagree on many reports, but the fixes barely outnumber the new mistakes, so this step on its own is a weak improvement.
 \end{itemize}
-Using the cross-fit DistilBERT probabilities instead (\texttt{E7*}) gives a clearer gain over the classical ensemble: compared with \texttt{E3}, it rescues 169 reports and regresses 96 (net +73). Compared with the single \texttt{LinearSVC} baseline, \texttt{E7*} rescues 309 reports and regresses 128 (net +181, +4.18 pp accuracy). Every step both fixes and breaks some reports, so no model is better on every report, but the fixes outnumber the new errors at each step.
+Using the cross-fit DistilBERT probabilities instead (\texttt{E7*}) gives a clearer accuracy gain over the classical ensemble: compared with \texttt{E3}, it rescues 169 reports and regresses 96 (net +73). Compared with the single \texttt{LinearSVC} baseline, \texttt{E7*} rescues 309 reports and regresses 128 (net +181, +4.18 pp accuracy). Every step both fixes and breaks some reports, so no model is better on every report, but the fixes outnumber the new errors at each step.
+
+These counts only measure accuracy, and on their own they do not rule out the effect of the particular split. For Macro F1, the main metric, the test set was resampled 1,000 times to see how much each gain varies. The Macro F1 gains of \texttt{E3} over the single \texttt{LinearSVC}, of \texttt{E6} over \texttt{E3}, and of \texttt{E7*} over \texttt{E6} and over \texttt{E3} are too small to tell apart from the effect of the split. The Macro F1 gains that clearly hold up are those over the single models: \texttt{E6} over base DistilBERT (+4.05 pp), and \texttt{E7*} over cross-fit DistilBERT (+3.38 pp) and over the single \texttt{LinearSVC} (+3.47 pp).
 
 \subsubsection*{\color{NavyInk}Key points}
 \begin{itemize}[label={\color{BaseModel}\textbullet}]
