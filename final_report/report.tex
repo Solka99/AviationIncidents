@@ -104,13 +104,12 @@ accuracy), and a fine-tuned base DistilBERT model reaches 57.39\% Macro F1
 (68.28\% accuracy). Averaging six diverse classical models (\texttt{E3}) raises
 test performance to 60.59\% Macro F1 (70.10\% accuracy). Combining \texttt{E3}
 with base DistilBERT (\texttt{E6}) reaches 61.44\% Macro F1 and 70.93\%
-accuracy, a significant gain over both single models ($p < 0.0001$). Combining
+accuracy, better than either single model. Combining
 \texttt{E3} with five-fold cross-fit DistilBERT softmax probabilities at an
 out-of-fold-selected blend weight ($\alpha = 0.30$, \texttt{E7*}) reaches
-\textbf{62.31\% Macro F1 and 71.78\% accuracy}, significantly outperforming
-single \texttt{LinearSVC} ($p < 0.0001$), classical ensemble \texttt{E3}
-($p < 0.0001$), cross-fit DistilBERT alone ($p = 0.0079$) and \texttt{E6}
-($p = 0.0139$).
+\textbf{62.31\% Macro F1 and 71.78\% accuracy}, the best result. Compared report
+by report with the single \texttt{LinearSVC}, \texttt{E7*} fixes 309 test
+reports and gets 128 new ones wrong.
 
 A third (32.80\%) of the remaining errors predict a category that also occurs in
 the accident's official sequence of events. The correct category is among the
@@ -147,7 +146,7 @@ All experiments use the same evaluation protocol:
 \begin{itemize}
     \item \textbf{Metrics:} The four largest classes hold 65.2\% of reports, while the rarest have only 33--98 examples, so accuracy alone hides failures on rare classes. Macro F1 (abbreviated MF1 in tight table headers) is the main model-selection metric. Accuracy and Weighted F1 are reported alongside it.
     \item \textbf{Classes and split:} After initial exploration on 26 categories (22,863 reports), the 1,212 reports labeled \texttt{Unknown/Other} were excluded because a catch-all label describes no specific event. Nine classes with fewer than 30 reports (152 reports in total) are also dropped. The remaining 21,651 reports in 25 classes are split once into stratified training and test sets (17,320 and 4,331 reports, \texttt{random\_state=42}).
-    \item \textbf{Significance tests:} Each key model comparison uses an exact two-sided McNemar test and a paired percentile bootstrap 95\% confidence interval with 1,000 resamples. These tests separate real improvements from noise in a single split.
+    \item \textbf{Case-level comparison:} Key model pairs are compared report by report on the test set, counting how many reports the newer model fixes and how many it newly gets wrong.
 \end{itemize}
 
 % =========================================================================
@@ -346,9 +345,9 @@ All classical models are implemented in \texttt{scikit-learn} with \texttt{rando
 \FloatBarrier
 
 % =========================================================================
-% Section 5: Ensembling, Hybrid Fusion & Statistical Verification
+% Section 5: Ensembling, Hybrid Fusion & Case-Level Comparison
 % =========================================================================
-\section{Ensembling, Hybrid Fusion and Statistical Verification}
+\section{Ensembling, Hybrid Fusion and Case-Level Comparison}
 \label{sec:ensembles}
 
 \subsection{Six Diverse Classical Base Models}
@@ -442,47 +441,29 @@ Three clear patterns emerge:
 \begin{itemize}
     \item \textbf{Equal-weight soft averaging generalizes best among classical ensembles.} Although \texttt{E4} achieves the highest OOF Macro F1 (60.40\%), optimizing weights directly on OOF Macro F1 slightly overfits rare-class fold noise (dropping to 59.93\% on test). Unweighted \texttt{E3} reaches 60.59\% test Macro F1, surpassing \texttt{R6 + M3} (60.21\%) without using any neural features, and beating stacking (\texttt{E5}, 59.56\%) and hard voting (\texttt{E1}, 60.28\%). Including the weak \texttt{B6} adds +0.11 pp over \texttt{E2} because its prior-corrected probabilities break ties on rare categories.
     \item \textbf{Even a hard-label transformer proxy improves the classical ensemble.} Adding base DistilBERT with weight $1/7$ (\texttt{E6}) raises test Macro F1 to 61.44\% (+0.85 pp over \texttt{E3} and +4.05 pp over base DistilBERT alone) and accuracy to 70.93\%.
-    \item \textbf{Full softmax probabilities from cross-fit DistilBERT unlock a higher, leak-free blend weight.} In the convex blend sweep (Figure~\ref{fig:hybrid-tests}(b)), the base DistilBERT hard proxy peaks near $\alpha = 0.075$ (61.72\% Macro F1) and degrades rapidly above $\alpha = 0.20$, flatlining completely for $\alpha \ge 0.475$ because its sharp $p_{\text{top}} = 0.90$ spike overrides \texttt{E3}'s smoother probabilities. By contrast, cross-fit DistilBERT provides calibrated full-softmax probabilities and higher standalone accuracy (70.61\% vs 68.28\%). On the 17,320 OOF training rows, Macro F1 stays on a broad plateau across $\alpha \in [0.14, 0.30]$ (peaking at 60.19\% at $\alpha = 1/7$ and 60.11\% at $\alpha = 0.150$, since single-fold OOF transformers are 2.0 pp less accurate than the 5-fold test average), while strictly proper OOF log-loss and OOF Weighted F1 both uniquely select $\alpha = 0.30$ (\texttt{E7*}). On the test set, \texttt{E7*} reaches \textbf{62.31\% Macro F1, 71.78\% accuracy and 71.30\% Weighted F1} (accuracy peaks nearby at 72.06\% at $\alpha = 0.375$).
+    \item \textbf{A transformer with full probabilities can be given more weight.} For base DistilBERT only the top predicted label was saved, so giving it more than about 20\% of the vote lets it override the classical models and Macro F1 drops. Cross-fit DistilBERT gives a probability for every class and is more accurate on its own (70.61\% vs 68.28\% accuracy), so it can safely take a larger share. Its weight of 0.30 was chosen using only the training data (\texttt{E7*}), and on the test set \texttt{E7*} reaches \textbf{62.31\% Macro F1, 71.78\% accuracy and 71.30\% Weighted F1}.
 \end{itemize}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figures/fig10_hybrid_mechanics_and_tests.pdf}
-\caption{Hybrid ensemble mechanics and significance. (a) Test cases rescued and newly misclassified across key transitions. (b) Convex blend-weight sweep comparing the base hard proxy against cross-fit DistilBERT full softmax on both OOF and test sets, marking OOF-selected $\alpha = 0.30$ (\texttt{E7*}). (c) Paired bootstrap 95\% confidence intervals (1,000 resamples) and exact two-sided McNemar $p$-values.}
+\includegraphics[width=0.6\textwidth]{figures/fig10_hybrid_mechanics_and_tests.pdf}
+\caption{Test reports rescued (newly correct) and regressed (newly wrong) at three key steps.}
 \label{fig:hybrid-tests}
 \end{figure}
 
-\subsection{Statistical Significance Tests}
-Table~\ref{tab:sig-tests} and Figure~\ref{fig:hybrid-tests}(c) test whether the observed gains could result from split variance. For each model pair, the table reports cases rescued and regressed, the exact two-sided McNemar $p$-value and 1,000-resample paired bootstrap 95\% confidence intervals for Accuracy and Macro F1 deltas.
-
-\begin{table}[htbp]
-\centering
-\caption{Paired significance tests on 4,331 test reports (exact two-sided McNemar test and 1,000-resample paired bootstrap 95\% CI). \texttt{E7*} uses OOF log-loss-selected $\alpha = 0.30$.}
-\label{tab:sig-tests}
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-\textbf{Model Pair (B vs A)} & \textbf{Rescued} & \textbf{Regr.} & \textbf{Net} & \textbf{McNemar $p$} & \textbf{Acc $\Delta$ (95\% CI)} & \textbf{MF1 $\Delta$ (95\% CI)} \\
-\midrule
-E3 vs Single LinearSVC & +257 & $-$149 & +108 & $<0.0001$ & +2.49 (+1.57, +3.37) & +1.74 ($-$0.81, +3.83) \\
-E6 vs Single LinearSVC & +313 & $-$169 & +144 & $<0.0001$ & +3.32 (+2.40, +4.34) & +2.59 (+0.01, +5.13) \\
-E6 vs Base DistilBERT & +240 & $-$125 & +115 & $<0.0001$ & +2.66 (+1.80, +3.53) & +4.05 (+2.39, +5.71) \\
-E6 vs E3 Classical & +185 & $-$149 & +36 & $0.0553$ & +0.83 ($-$0.05, +1.64) & +0.85 ($-$1.11, +2.94) \\
-E7* ($\alpha=0.30$) vs E6 & +126 & $-$89 & +37 & $0.0139$ & +0.85 (+0.23, +1.50) & +0.87 ($-$1.15, +2.80) \\
-E7* ($\alpha=0.30$) vs E3 & +169 & $-$96 & +73 & $<0.0001$ & +1.69 (+0.90, +2.42) & +1.73 ($-$0.02, +3.62) \\
-E7* ($\alpha=0.30$) vs Cross-Fit & +203 & $-$152 & +51 & $0.0079$ & +1.18 (+0.30, +1.99) & +3.38 (+1.64, +5.09) \\
-E7* ($\alpha=0.30$) vs LinearSVC & +309 & $-$128 & +181 & $<0.0001$ & +4.18 (+3.23, +5.08) & +3.47 (+1.39, +5.35) \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The statistical evidence clearly separates each stage. Classical ensembling (\texttt{E3}) significantly improves accuracy over \texttt{LinearSVC} (+2.49 pp, $p < 0.0001$), though its Macro F1 CI spans zero. Adding the base DistilBERT hard proxy (\texttt{E6}) beats both single baselines significantly ($p < 0.0001$, with Macro F1 CIs excluding zero: +2.59 pp vs \texttt{LinearSVC} and +4.05 pp vs base DistilBERT), while its marginal lift over \texttt{E3} (+36 net cases, $p = 0.0553$) sits right at the significance boundary. Switching to OOF-tuned cross-fit DistilBERT full softmax (\texttt{E7*}) resolves that gap: \texttt{E7*} significantly outperforms \texttt{E3} (+73 net cases, $p < 0.0001$), cross-fit DistilBERT alone (+51 net cases, $p = 0.0079$, Macro F1 +3.38 pp with 95\% CI [+1.64, +5.09]), \texttt{E6} (+37 net cases, $p = 0.0139$) and single \texttt{LinearSVC} (+181 net cases, $p < 0.0001$, Macro F1 +3.47 pp).
+\subsection{Are the Gains Real? A Report-by-Report Check}
+Differences of one or two percentage points could come from the particular train/test split rather than from a better model. A simple check is to compare two models report by report on the same 4,331 test reports. On most reports both models agree, so the score changes only through two groups: reports the newer model \textit{rescues} (it is right, the older model was wrong) and reports it \textit{regresses} (it is wrong, the older model was right). A real improvement should rescue clearly more reports than it regresses. Figure~\ref{fig:hybrid-tests} shows these counts for three key steps:
+\begin{itemize}
+    \item \textbf{Single \texttt{LinearSVC} $\to$ \texttt{E3}:} averaging six classical models rescues 257 reports and regresses 149, a net gain of 108 reports (+2.49 pp accuracy).
+    \item \textbf{Base DistilBERT $\to$ \texttt{E6}:} adding the classical models to DistilBERT rescues 240 reports and regresses 125, a net gain of 115 reports (+2.66 pp accuracy).
+    \item \textbf{\texttt{E3} $\to$ \texttt{E6}:} adding base DistilBERT to the classical ensemble rescues 185 reports and regresses 149, a net gain of only 36 reports (+0.83 pp accuracy). The two models disagree on many reports, but the fixes barely outnumber the new mistakes, so this step on its own is a weak improvement.
+\end{itemize}
+Using the cross-fit DistilBERT probabilities instead (\texttt{E7*}) gives a clearer gain over the classical ensemble: compared with \texttt{E3}, it rescues 169 reports and regresses 96 (net +73). Compared with the single \texttt{LinearSVC} baseline, \texttt{E7*} rescues 309 reports and regresses 128 (net +181, +4.18 pp accuracy). Every step both fixes and breaks some reports, so no model is better on every report, but the fixes outnumber the new errors at each step.
 
 \subsubsection*{\color{NavyInk}Key points}
 \begin{itemize}[label={\color{BaseModel}\textbullet}]
-    \item Averaging six classical models raises accuracy by 2.49 pp over a single \texttt{LinearSVC} ($p < 0.0001$).
-    \item Adding DistilBERT (\texttt{E6}) raises Macro F1 by 4.05 pp over DistilBERT alone ($p < 0.0001$).
+    \item Averaging six classical models raises accuracy by 2.49 pp over a single \texttt{LinearSVC}.
+    \item Adding DistilBERT (\texttt{E6}) raises Macro F1 by 4.05 pp over DistilBERT alone.
     \item A cross-fit transformer with a tuned weight (\texttt{E7*}) reaches 62.31\% Macro F1.
 \end{itemize}
 
@@ -585,7 +566,7 @@ Figure~\ref{fig:diagnostics} evaluates how the hybrid ensemble behaves as an inv
 \begin{enumerate}
     \item \textbf{Sparse lexical features anchor rare classes.} Under a 120.4:1 class imbalance, word TF-IDF with balanced \texttt{LinearSVC} trains in 4.5 seconds and reaches 58.85\% Macro F1 (67.61\% accuracy), outperforming 200-dimensional LSA (27.7\% variance kept, 53.83\% peak Macro F1) and frozen sentence embeddings (50.49\% peak Macro F1).
     \item \textbf{Five-fold cross-fitting outperforms single-split adaptation.} Three-epoch DAPT MLM on 40,000 non-test narratives cuts perplexity from 13.36 to 3.26 and adds +1.23 pp Macro F1, but lowers accuracy and Weighted F1. Five-fold cross-fitting of \texttt{distilbert-base-uncased} raises test performance on every metric (70.61\% accuracy, 58.94\% Macro F1, 70.44\% Weighted F1) and yields leak-free \texttt{R6} embeddings (60.21\% Macro F1 with \texttt{LinearSVC}).
-    \item \textbf{Hybrid ensembles combine lexical precision with neural context.} Unweighted averaging of six classical base models (\texttt{E3}) reaches 60.59\% Macro F1. Adding base DistilBERT as a smoothed 7th voter (\texttt{E6}) reaches 61.44\% Macro F1 and 70.93\% accuracy ($p < 0.0001$ vs both single baselines). Blending \texttt{E3} with five-fold cross-fit DistilBERT full softmax at the leak-free OOF log-loss-selected weight $\alpha = 0.30$ (\texttt{E7*}) reaches \textbf{62.31\% Macro F1, 71.78\% accuracy and 71.30\% Weighted F1}, significantly beating \texttt{E3} ($p < 0.0001$), cross-fit DistilBERT ($p = 0.0079$) and \texttt{E6} ($p = 0.0139$).
+    \item \textbf{Hybrid ensembles combine lexical precision with neural context.} Unweighted averaging of six classical base models (\texttt{E3}) reaches 60.59\% Macro F1. Adding base DistilBERT as a smoothed 7th voter (\texttt{E6}) reaches 61.44\% Macro F1 and 70.93\% accuracy. Blending \texttt{E3} with five-fold cross-fit DistilBERT full softmax at the leak-free OOF log-loss-selected weight $\alpha = 0.30$ (\texttt{E7*}) reaches \textbf{62.31\% Macro F1, 71.78\% accuracy and 71.30\% Weighted F1}. Compared report by report with \texttt{E3}, it fixes 169 test reports and gets 96 new ones wrong.
     \item \textbf{Single-label scoring understates operational utility.} In 32.80\% of \texttt{E6} errors, the prediction matches another real event in the accident's official SOE chain, and the top three suggestions include the defining event for 93.21\% of reports.
 \end{enumerate}
 
@@ -626,7 +607,7 @@ The project relies on the following public data sources, pretrained models and l
 \texttt{domain\_pretraining.ipynb}, \texttt{finetune\_transformer.ipynb} & 3-epoch DAPT MLM and Colab fine-tuning of base and adapted DistilBERT (Section~\ref{sec:transformers}). \\
 \texttt{kaggle/\allowbreak distilbert\_crossfit/\allowbreak run.ipynb} & 5-fold leak-free DistilBERT cross-fitting producing \texttt{R6} vectors and OOF/test softmax arrays (Sections~\ref{sec:matrix}--\ref{sec:ensembles}). \\
 \texttt{model\_ensembling.ipynb} & 5-fold OOF classical base models (\texttt{B1}--\texttt{B6}), classical ensembles (\texttt{E1}--\texttt{E5}) and hybrid fusion (\texttt{E6}) (Section~\ref{sec:ensembles}). \\
-\texttt{final\_report/\allowbreak generate\_report\_artifacts.py} & Leak-free OOF blend tuning (\texttt{E7*}), McNemar/bootstrap tests, SOE audit, \texttt{report\_stats.json} and Figures 1--14 (Sections~\ref{sec:data}--\ref{sec:errors}). \\
+\texttt{final\_report/\allowbreak generate\_report\_artifacts.py} & Leak-free OOF blend tuning (\texttt{E7*}), report-by-report model comparisons, SOE audit, \texttt{report\_stats.json} and Figures 1--14 (Sections~\ref{sec:data}--\ref{sec:errors}). \\
 \bottomrule
 \end{tabularx}
 \end{table}

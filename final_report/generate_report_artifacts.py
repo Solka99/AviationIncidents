@@ -1319,10 +1319,9 @@ def main():
     fig.savefig(FIG_DIR / "fig09_full_benchmark_colorcoded.pdf", bbox_inches="tight")
     plt.close(fig)
 
-    # --- Fig 10: Hybrid Blend Sweep, Rescue/Regressions & Bootstrap/McNemar Forest ---
-    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(13.6, 4.3), gridspec_kw={"width_ratios": [1.0, 1.05, 1.15]})
+    # --- Fig 10: Case-Level Rescue vs Regressions ---
+    fig, ax1 = plt.subplots(figsize=(5.6, 3.9))
 
-    # Panel a: Paired case-level transitions (Rescued vs Regressed)
     trans_labels = ["E3 -> E6\n(vs Classical)", "BERT -> E6\n(vs Neural)", "SVC -> E3\n(Ensemble Lift)"]
     rescued_vals = [sig_tests["E6_vs_E3"]["n01_rescued"], sig_tests["E6_vs_BaseBERT"]["n01_rescued"], sig_tests["E3_vs_SingleSVC"]["n01_rescued"]]
     reg_vals = [sig_tests["E6_vs_E3"]["n10_regressions"], sig_tests["E6_vs_BaseBERT"]["n10_regressions"], sig_tests["E3_vs_SingleSVC"]["n10_regressions"]]
@@ -1337,75 +1336,13 @@ def main():
     ax1.set_xticklabels(trans_labels, fontsize=8.0)
     ax1.set_ylim(0, 405)
     ax1.set_ylabel("Test Cases Flipped (n = 4,331)")
-    ax1.set_title("(a) Case-Level Rescue vs Regressions")
+    ax1.set_title("Case-Level Rescue vs Regressions")
     ax1.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92, fontsize=7.6)
     ax1.grid(axis="y", alpha=0.5)
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
 
-    # Panel b: Alpha blend sweep
-    a_vals = [r["alpha"] for r in sweep_base]
-    ax2.plot(a_vals, [r["mf1"] for r in sweep_base], color=STEEL, linewidth=1.9, label="E3 + Base Proxy (Test MF1)")
-    ax2.plot(a_vals, [r["mf1"] for r in sweep_cf], color=VIOLET, linewidth=2.3, label="E3 + Cross-Fit Softmax (Test MF1)")
-    if sweep_cf_oof:
-        ax2.plot(a_vals, [r["mf1"] for r in sweep_cf_oof], color=CORAL, linestyle=":", linewidth=1.6, label="E3 + Cross-Fit Softmax (OOF MF1)")
-    ax2.axvline(1 / 7, color=TEAL, linestyle="--", linewidth=1.1, label="alpha = 1/7 (0.143)")
-    ax2.axvline(oof_alpha_ll, color=VIOLET, linestyle=":", linewidth=1.1, alpha=0.85, label=f"OOF-selected alpha = {oof_alpha_ll:.2f}")
-    ax2.scatter([oof_alpha_ll], [e7_opt_mf1 * 100], color=VIOLET, s=55, zorder=5)
-    ax2.annotate(
-        f"E7*: {e7_opt_mf1*100:.2f}%\n(alpha={oof_alpha_ll:.2f})",
-        (oof_alpha_ll, e7_opt_mf1 * 100),
-        textcoords="offset points", xytext=(34, 8), fontsize=7.5, fontweight="bold", color=VIOLET,
-        arrowprops=dict(arrowstyle="->", color=VIOLET, lw=0.8),
-    )
-    ax2.set_ylim(56.8, 63.6)
-    ax2.set_xlabel("Transformer Blend Weight (alpha)")
-    ax2.set_ylabel("Macro F1 (%)")
-    ax2.set_title("(b) Convex Blend Weight Sweep")
-    ax2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.19), ncol=1, frameon=True, facecolor="white", framealpha=0.94, fontsize=7.1)
-    ax2.grid(alpha=0.5)
-    ax2.spines["top"].set_visible(False)
-    ax2.spines["right"].set_visible(False)
-
-    # Panel c: Forest plot of 1000-resample paired bootstrap 95% CIs + McNemar p-value
-    comp_keys = ["E7_a030_vs_E6", "E7_a030_vs_E3", "E6_vs_E3", "E6_vs_BaseBERT", "E3_vs_SingleSVC", "E6_vs_SingleSVC"]
-    comp_lbls = [
-        "E7*(0.30) vs E6",
-        "E7*(0.30) vs E3",
-        "E6 vs E3 Classical",
-        "E6 vs Base BERT",
-        "E3 vs Single SVC",
-        "E6 vs Single SVC",
-    ]
-    yp = np.arange(len(comp_keys))
-    ax3.axvline(0.0, color=SLATE, linestyle="--", linewidth=1.0)
-    for idx, k in enumerate(comp_keys):
-        st = sig_tests[k]
-        ax3.errorbar(
-            st["mf1_diff_pp"], idx + 0.14,
-            xerr=[[st["mf1_diff_pp"] - st["mf1_ci95_lo"]], [st["mf1_ci95_hi"] - st["mf1_diff_pp"]]],
-            fmt="o", color=VIOLET, ecolor=VIOLET, elinewidth=1.8, capsize=3.2, markersize=4.8,
-            label="Macro F1 Delta (pp)" if idx == 0 else "",
-        )
-        ax3.errorbar(
-            st["acc_diff_pp"], idx - 0.14,
-            xerr=[[st["acc_diff_pp"] - st["acc_ci95_lo"]], [st["acc_ci95_hi"] - st["acc_diff_pp"]]],
-            fmt="s", color=TEAL, ecolor=TEAL, elinewidth=1.6, capsize=3.2, markersize=4.2,
-            label="Accuracy Delta (pp)" if idx == 0 else "",
-        )
-        p_txt = f"p={st['mcnemar_p']:.3f}" if st["mcnemar_p"] >= 0.001 else "p<0.001"
-        ax3.text(max(st["mf1_ci95_hi"], st["acc_ci95_hi"]) + 0.25, idx, f"+{st['mf1_diff_pp']:.2f} MF1\n({p_txt})", va="center", fontsize=6.8, color=NAVY)
-    ax3.set_yticks(yp)
-    ax3.set_yticklabels(comp_lbls, fontsize=7.8)
-    ax3.set_xlim(-1.6, 8.0)
-    ax3.set_xlabel("Paired Delta (percentage points, 95% CI)")
-    ax3.set_title("(c) Bootstrap 95% CI & McNemar Test")
-    ax3.legend(loc="upper center", bbox_to_anchor=(0.5, -0.19), ncol=2, frameon=True, facecolor="white", framealpha=0.94, fontsize=7.3)
-    ax3.grid(axis="x", alpha=0.5)
-    ax3.spines["top"].set_visible(False)
-    ax3.spines["right"].set_visible(False)
-
-    fig.tight_layout(w_pad=1.8)
+    fig.tight_layout()
     fig.savefig(FIG_DIR / "fig10_hybrid_mechanics_and_tests.pdf", bbox_inches="tight")
     plt.close(fig)
 
