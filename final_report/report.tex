@@ -141,7 +141,7 @@ This project trains a text classifier that assigns the defining CICTT category f
     \item \textbf{Long narratives:} 6.7\% of training narratives are truncated at DistilBERT's 512-token WordPiece limit (8.40\% exceed 380 whitespace-split words).
 \end{itemize}
 
-The report walks through the five stages of the project: data acquisition, cleaning and exploratory analysis (Section~\ref{sec:data}), a $6\times5$ comparison of text representations and classifiers (Section~\ref{sec:matrix}), validation stability and transformer adaptation (Section~\ref{sec:transformers}), classical and hybrid ensembles (Section~\ref{sec:ensembles}) and an error analysis against the official SOE chains (Section~\ref{sec:errors}).
+The report covers five parts of the work: data cleaning (Section~\ref{sec:data}), a comparison of text representations and classifiers (Section~\ref{sec:matrix}), transformer tuning and validation (Section~\ref{sec:transformers}), classical and hybrid ensembles (Section~\ref{sec:ensembles}) and an error analysis against the official SOE chains (Section~\ref{sec:errors}).
 
 All experiments use the same evaluation protocol:
 \begin{itemize}
@@ -157,7 +157,7 @@ All experiments use the same evaluation protocol:
 \label{sec:data}
 
 \subsection{NTSB Archive and Leakage-Free Cleaning}
-Raw case records were collected via the public NTSB Aviation Accident API (\texttt{data/ntsb\_cases.json}, a 1.4 GB JSON array containing 99,670 investigations from 1980--2026). Four filtering steps reduce the archive to the canonical 25-class benchmark (Table~\ref{tab:funnel} and Figure~\ref{fig:funnel-timeline}(a)):
+Raw case records come from the NTSB Aviation Accident API (\texttt{data/ntsb\_cases.json}, a 1.4 GB JSON array of 99,670 investigations from 1980--2026). Four filtering steps reduce the archive to the final 25-class benchmark (Table~\ref{tab:funnel} and Figure~\ref{fig:funnel-timeline}(a)):
 \begin{enumerate}
     \item Drop 16,475 records with an empty or missing \texttt{analysisNarrative}.
     \item Keep only records with exactly one CICTT defining event (\texttt{numberOfDefiningEvents == 1}), removing 60,180 records. Most removed cases are pre-2008 investigations (before the NTSB adopted CICTT coding in 2008), along with incomplete records lacking a defining tag and roughly 400 multi-aircraft cases with two or three defining events.
@@ -225,9 +225,9 @@ Two structural properties of the canonical corpus shape model design (Figure~\re
 
 \subsubsection*{\color{NavyInk}Key points}
 \begin{itemize}[label={\color{BaseModel}\textbullet}]
-    \item Filtering the 1980--2026 archive to single-defining-event CICTT records yields 21,651 reports (2008--2026) with a 120.4:1 class imbalance, making Macro F1 the primary metric.
-    \item \texttt{analysisNarrative} is the most complete narrative field (90.9\% of completed raw reports) and avoids both the boilerplate noise of \texttt{factualNarrative} and the label shortcuts of \texttt{probableCause}.
-    \item Because 6.7\% of narratives are truncated at 512 WordPiece tokens, combining full-document sparse models with transformers is motivated directly by the data.
+    \item The 120.4:1 class imbalance makes Macro F1 the main metric.
+    \item \texttt{analysisNarrative} is the most complete field (90.9\%) and has the least boilerplate.
+    \item Because 6.7\% of narratives are cut off at the 512-token limit, a transformer alone cannot read every report in full.
 \end{itemize}
 
 \FloatBarrier
@@ -481,9 +481,9 @@ The statistical evidence clearly separates each stage. Classical ensembling (\te
 
 \subsubsection*{\color{NavyInk}Key points}
 \begin{itemize}[label={\color{BaseModel}\textbullet}]
-    \item Unweighted probability averaging of six diverse classical models (\texttt{E3}) reaches 60.59\% Macro F1 without GPU inference, beating OOF-weighted voting and stacking on test data.
-    \item Blending \texttt{E3} with base DistilBERT's smoothed hard prediction (\texttt{E6}) reaches 61.44\% Macro F1 ($p < 0.0001$ vs both single models).
-    \item Blending \texttt{E3} with 5-fold cross-fit DistilBERT full softmax at the OOF log-loss-selected weight $\alpha = 0.30$ (\texttt{E7*}) reaches 62.31\% Macro F1 and 71.78\% accuracy, significantly outperforming \texttt{E3}, cross-fit DistilBERT and \texttt{E6}.
+    \item Averaging six classical models raises accuracy by 2.49 pp over a single \texttt{LinearSVC} ($p < 0.0001$).
+    \item Adding DistilBERT (\texttt{E6}) raises Macro F1 by 4.05 pp over DistilBERT alone ($p < 0.0001$).
+    \item A cross-fit transformer with a tuned weight (\texttt{E7*}) reaches 62.31\% Macro F1.
 \end{itemize}
 
 \FloatBarrier
